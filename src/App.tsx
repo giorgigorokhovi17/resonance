@@ -133,7 +133,7 @@ function MainView() {
   }
 }
 
-/** The Android app: one page at a time, the player and the tabs below it. */
+/** On phones, show one page at a time with the player and tabs below it. */
 function MobileApp({ page, ambient, playingColor }: { page: BackdropOptions | null; ambient: string | null; playingColor: string | null }) {
   const viewKey = useUi((s) => JSON.stringify(s.view));
   const searching = useUi((s) => s.view.kind === "search");

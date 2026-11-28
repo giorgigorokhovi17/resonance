@@ -9,7 +9,8 @@ pub mod island;
 /// File sync with the PC runs on the phone; on the desktop it's a stand-in.
 #[cfg_attr(target_os = "android", path = "mobile/pc_sync.rs")]
 pub mod pc_sync;
-#[cfg_attr(mobile, path = "mobile/smtc.rs")]
+#[cfg(not(target_os = "ios"))]
+#[cfg_attr(target_os = "android", path = "mobile/smtc.rs")]
 pub mod smtc;
 /// The folder picker and rescans on Android.
 #[cfg(target_os = "android")]
@@ -28,9 +29,12 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+#[cfg(not(target_os = "ios"))]
 use std::time::Instant;
 
+#[cfg(not(target_os = "ios"))]
 use crossbeam_channel::Sender;
+#[cfg(not(target_os = "ios"))]
 use parking_lot::Mutex;
 #[cfg(desktop)]
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
@@ -42,6 +46,7 @@ use audio::engine::{Command, Engine, EngineConfig, EngineEvent};
 use audio::types::PlayState;
 use library::{Library, LibraryEvent};
 use settings::SettingsStore;
+#[cfg(not(target_os = "ios"))]
 use smtc::SmtcUpdate;
 
 pub struct AppState {
@@ -311,10 +316,13 @@ pub fn run() {
             let (queue, resume_pos) = persist::load_queue(&queue_file, &library);
             let resume_uid = queue.current_uid();
 
-            // Engine events fan out to the UI, the Windows media overlay and the tray tooltip.
+            // Engine events also reach the system media controls on Windows and Android.
+            #[cfg(not(target_os = "ios"))]
             let smtc_tx: Arc<Mutex<Option<Sender<SmtcUpdate>>>> = Arc::new(Mutex::new(None));
+            #[cfg(not(target_os = "ios"))]
             let last_playback = Mutex::new((PlayState::Stopped, 0.0f64, Instant::now()));
             let handle = app.handle().clone();
+            #[cfg(not(target_os = "ios"))]
             let smtc_slot = smtc_tx.clone();
             let plays = library::stats::PlayTracker::new(library.clone());
             let tracker = plays.clone();
@@ -332,6 +340,7 @@ pub fn run() {
                 move |ev| match ev {
                     EngineEvent::Status(st) => {
                         tracker.update(st.current_uid, st.track.as_ref(), st.state == PlayState::Playing);
+                        #[cfg(not(target_os = "ios"))]
                         if let Some(tx) = smtc_slot.lock().as_ref() {
                             let mut last = last_playback.lock();
                             let expected = last.1
@@ -345,6 +354,7 @@ pub fn run() {
                         let _ = handle.emit("player:status", st);
                     }
                     EngineEvent::TrackChanged(item) => {
+                        #[cfg(not(target_os = "ios"))]
                         if let Some(item) = &item {
                             let t = &item.track;
                             let artist = if t.artist.is_empty() { t.album_artist.clone() } else { t.artist.clone() };
@@ -420,8 +430,10 @@ pub fn run() {
             let credentials = Arc::new(sources::credentials::WindowsCredentials {
                 target: sources::credentials::target_name(&app.config().identifier),
             });
-            #[cfg(not(windows))]
+            #[cfg(target_os = "android")]
             let credentials = Arc::new(sources::credentials::AndroidCredentials);
+            #[cfg(not(any(windows, target_os = "android")))]
+            let credentials = Arc::new(sources::credentials::UnavailableCredentials);
             let soulseek = sources::soulseek::Soulseek::new(ui_events(app.handle()), credentials);
             #[cfg(target_os = "android")]
             android_soulseek::start(soulseek.clone(), library.clone());
@@ -609,7 +621,7 @@ pub fn run() {
         .run(|app, event| {
             // Android closes the window with the screen (swiped away, back button) while music
             // plays on in the background service: only an explicit exit ends the app there.
-            #[cfg(mobile)]
+            #[cfg(target_os = "android")]
             if let tauri::RunEvent::ExitRequested { code: None, api, .. } = &event {
                 api.prevent_exit();
                 return;
