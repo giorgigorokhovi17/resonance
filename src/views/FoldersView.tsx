@@ -51,13 +51,13 @@ export function FoldersView({ path }: { path?: string }) {
   const header = (
     <div className="px-8 pb-3 pt-6">
       <div className="flex flex-wrap items-center gap-1 text-[13px] text-muted">
-        <button className="hover:text-fg" onClick={() => setView({ kind: "folders" })}>
+        <button className="hover:text-fg mobile:min-h-11 mobile:text-accent" onClick={() => setView({ kind: "folders" })}>
           Folders
         </button>
         {crumbs.map((c) => (
           <span key={c.path} className="flex items-center gap-1">
             <ChevronRight size={14} className="text-faint" />
-            <button className="max-w-[260px] truncate hover:text-fg mobile:max-w-[40vw]" title={c.path} onClick={() => setView({ kind: "folders", path: c.path })}>
+            <button className="max-w-[260px] truncate hover:text-fg mobile:min-h-11 mobile:max-w-[40vw]" title={c.path} onClick={() => setView({ kind: "folders", path: c.path })}>
               {c === crumbs[0] ? c.path : c.name}
             </button>
           </span>
@@ -72,7 +72,7 @@ export function FoldersView({ path }: { path?: string }) {
           {children.map((c) => (
             <div
               key={c.path}
-              className="group flex cursor-pointer items-center gap-3 rounded-lg bg-panel px-3 py-2.5 ring-1 ring-line transition-colors hover:bg-hover"
+              className="group flex cursor-pointer items-center gap-3 rounded-lg bg-panel px-3 py-2.5 ring-1 ring-line transition-colors hover:bg-hover mobile:rounded-2xl mobile:py-1.5"
               onClick={() => setView({ kind: "folders", path: c.path })}
               onContextMenu={(e) => openMenu(e, trackMenuItems(collect(c, folders)))}
               title={c.path}
@@ -84,7 +84,7 @@ export function FoldersView({ path }: { path?: string }) {
               </div>
               <button
                 aria-label={`Play ${c.name}`}
-                className="hidden h-7 w-7 items-center justify-center rounded-full bg-fg text-bg group-hover:flex"
+                className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-fg text-bg group-hover:flex mobile:flex mobile:h-11 mobile:w-11 mobile:bg-accent/12 mobile:text-accent"
                 onClick={(e) => {
                   e.stopPropagation();
                   playTracks(collect(c, folders), 0);

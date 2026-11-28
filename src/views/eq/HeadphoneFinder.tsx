@@ -235,8 +235,8 @@ export function HeadphoneFinder({ onApply }: { onApply: (eq: EqSettings) => Prom
           <Headphones size={18} className="text-accent" />
           <h2 className="text-[14px] font-semibold">Headphone EQ finder</h2>
         </div>
-        <div ref={boxRef} className="relative min-w-[260px] flex-1">
-          <label className="flex h-9 items-center gap-2 rounded-full bg-bg px-3.5 ring-1 ring-line focus-within:ring-accent">
+        <div ref={boxRef} className="relative min-w-[260px] flex-1 mobile:min-w-0 mobile:basis-full">
+          <label className="flex h-9 items-center gap-2 rounded-full bg-bg px-3.5 ring-1 ring-line focus-within:ring-accent mobile:h-11">
             <Search size={15} className="shrink-0 text-faint" />
             <input
               value={query}
@@ -264,7 +264,7 @@ export function HeadphoneFinder({ onApply }: { onApply: (eq: EqSettings) => Prom
             )}
           </label>
           {open && query.trim() && models && (
-            <div className="absolute left-0 right-0 top-11 z-30 max-h-80 overflow-y-auto rounded-lg bg-panel py-1 shadow-2xl ring-1 ring-line">
+            <div className="absolute left-0 right-0 top-full z-30 mt-2 max-h-80 overflow-y-auto rounded-lg bg-panel py-1 shadow-2xl ring-1 ring-line mobile:max-h-[min(15rem,40dvh)]">
               {results.length === 0 ? (
                 <div className="px-3 py-3 text-[12.5px] text-muted">No match. Try just the model number, e.g. "M50x".</div>
               ) : (
@@ -272,7 +272,7 @@ export function HeadphoneFinder({ onApply }: { onApply: (eq: EqSettings) => Prom
                   <button
                     key={m.name}
                     onClick={() => pick(m)}
-                    className="flex w-full items-center gap-3 px-3 py-1.5 text-left text-[13px] hover:bg-hover"
+                    className="flex w-full items-center gap-3 px-3 py-1.5 text-left text-[13px] hover:bg-hover mobile:min-h-11"
                   >
                     <span className="min-w-0 flex-1 truncate">{m.name}</span>
                     <span className="shrink-0 text-[11px] text-faint">

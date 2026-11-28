@@ -65,7 +65,7 @@ export function QueueList({ compact = false, header }: { compact?: boolean; head
               onPlay={() => api.playQueueItem(item.uid)}
               onMenu={menu}
               trailing={
-                <span data-drag-handle className="flex h-11 w-7 shrink-0 touch-none items-center justify-center text-faint" onClick={(e) => e.stopPropagation()}>
+                <span data-drag-handle className="flex h-11 max-h-full w-7 shrink-0 touch-none items-center justify-center text-faint" onClick={(e) => e.stopPropagation()}>
                   <GripVertical size={18} />
                 </span>
               }

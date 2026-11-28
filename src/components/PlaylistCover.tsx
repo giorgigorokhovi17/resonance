@@ -50,7 +50,7 @@ export const PlaylistCover = memo(function PlaylistCover({
     return <Cover coverId={covers[0]} size={size} className={className} rounded={rounded} iconSize={iconSize} />;
   }
   return (
-    <div className={`flex items-center justify-center bg-gradient-to-br from-[#3a3f5c] to-[#1c1f2b] text-white/80 ${rounded} ${className}`}>
+    <div className={`flex items-center justify-center bg-gradient-to-br from-[#3a3f5c] to-[#1c1f2b] text-white/80 mobile:from-accent/23 mobile:to-elev mobile:text-accent ${rounded} ${className}`}>
       <ListMusic size={iconSize} strokeWidth={1.4} />
     </div>
   );

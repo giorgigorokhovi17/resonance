@@ -354,13 +354,15 @@ export function EqView() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-6xl space-y-5 px-8 py-6">
+      <div className="mx-auto max-w-6xl space-y-5 px-8 py-6 mobile:pt-2">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-[28px] font-semibold">Equalizer</h1>
+            <h1 className="font-display text-[28px] font-semibold mobile:mobile-page-title">Equalizer</h1>
             <p className="mt-1 text-[12.5px] text-muted">
-              10-band parametric EQ, processed in 64-bit float in both output modes.{" "}
-              {eq.enabled ? "The signal is not bit-perfect while the EQ is active." : "Bypassed: the signal path stays bit-perfect."}
+              {isMobile ? "Shape the sound with 10 adjustable bands or a headphone preset." : (
+                <>10-band parametric EQ, processed in 64-bit float in both output modes.{" "}
+                  {eq.enabled ? "The signal is not bit-perfect while the EQ is active." : "Bypassed: the signal path stays bit-perfect."}</>
+              )}
             </p>
           </div>
           <label className="flex items-center gap-3 rounded-full bg-panel px-4 py-2 ring-1 ring-line">
@@ -376,7 +378,7 @@ export function EqView() {
             value={eq.presetName ?? ""}
             onChange={(e) => loadPreset(e.target.value)}
             aria-label="Preset"
-            className="h-9 min-w-[220px] rounded-full bg-panel px-4 text-[13px] outline-none ring-1 ring-line focus:ring-accent mobile:w-full"
+            className="h-9 min-w-[220px] rounded-full bg-panel px-4 text-[13px] outline-none ring-1 ring-line focus:ring-accent mobile:h-11 mobile:w-full mobile:min-w-0"
           >
             <option value="" disabled>
               Custom
@@ -419,7 +421,7 @@ export function EqView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-xl bg-panel px-5 py-4 ring-1 ring-line">
-          <label className="flex items-center gap-3 text-[13px]">
+          <label className="flex items-center gap-3 text-[13px] mobile:w-full">
             <span className="font-medium">Preamp</span>
             <input
               type="range"
@@ -429,7 +431,7 @@ export function EqView() {
               value={eq.preamp}
               onChange={(e) => update({ ...eq, preamp: parseFloat(e.target.value) })}
               onDoubleClick={() => update({ ...eq, preamp: 0 })}
-              className="slider w-56"
+              className="slider w-56 mobile:min-w-0 mobile:flex-1"
               style={{ ["--fill" as string]: `${((eq.preamp + 24) / 36) * 100}%` }}
               aria-label="Preamp"
             />
@@ -439,7 +441,7 @@ export function EqView() {
             <Toggle label="Automatic headroom" checked={eq.autoHeadroom} onChange={(v) => update({ ...eq, autoHeadroom: v })} />
             Auto headroom (prevent clipping)
           </label>
-          <div className="ml-auto text-[12.5px] text-muted">
+          <div className="ml-auto text-[12.5px] text-muted mobile:ml-0">
             Peak boost <span className="tabular text-fg">{fmtDb(Math.max(0, peak))} dB</span> · effective preamp{" "}
             <span className={`tabular font-medium ${effPre < 0 ? "text-accent" : "text-fg"}`}>{fmtDb(effPre)} dB</span>
           </div>

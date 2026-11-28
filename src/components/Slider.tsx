@@ -19,7 +19,7 @@ export function Slider({
   width?: string;
 }) {
   return (
-    <label className="flex items-center gap-3 text-[12.5px]">
+    <label className="flex max-w-full items-center gap-3 text-[12.5px]">
       <input
         type="range"
         min={min}
@@ -27,11 +27,11 @@ export function Slider({
         step={step}
         value={value}
         aria-label={label}
-        className={`slider ${width}`}
+        className={`slider ${width} min-w-0`}
         style={{ ["--fill" as string]: `${((value - min) / (max - min)) * 100}%` }}
         onChange={(e) => onChange(parseFloat(e.target.value))}
       />
-      <span className="tabular w-12 text-right text-fg">{format(value)}</span>
+      <span className="tabular w-12 shrink-0 text-right text-fg">{format(value)}</span>
     </label>
   );
 }

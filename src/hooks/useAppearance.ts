@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { CORNER_SCALE, DEFAULT_APPEARANCE, resolveTheme } from "../lib/theme";
+import { CORNER_SCALE, DEFAULT_APPEARANCE, DEFAULT_MOBILE_APPEARANCE, resolveTheme } from "../lib/theme";
 import { usePlayer } from "../store/player";
 import { isMobile } from "../lib/platform";
 
@@ -23,7 +23,7 @@ export function useIsDark(): boolean {
  */
 export function useAppearance(coverColor: string | null) {
   const dark = useIsDark();
-  const a = usePlayer((s) => s.settings?.appearance) ?? DEFAULT_APPEARANCE;
+  const a = usePlayer((s) => s.settings?.appearance) ?? (isMobile ? DEFAULT_MOBILE_APPEARANCE : DEFAULT_APPEARANCE);
 
   useEffect(() => {
     const root = document.documentElement;

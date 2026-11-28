@@ -127,32 +127,30 @@ function MainView() {
     case "settings":
       return (
         <div className="h-full overflow-y-auto">
-          <SettingsView />
+          <SettingsView section={view.section} />
         </div>
       );
   }
 }
 
 /** The Android app: one page at a time, the player and the tabs below it. */
-function MobileApp({ page, ambient }: { page: BackdropOptions | null; ambient: string | null }) {
+function MobileApp({ page, ambient, playingColor }: { page: BackdropOptions | null; ambient: string | null; playingColor: string | null }) {
   const viewKey = useUi((s) => JSON.stringify(s.view));
-  const hasSong = usePlayer((s) => !!s.status?.track || !!s.queue.currentUid);
+  const searching = useUi((s) => s.view.kind === "search");
+  const wash = usePlayer((s) => (s.settings?.appearance.ambient ?? true) && !s.settings?.appearance.pureBlack);
   useBackButton();
   return (
     <>
-      <div className="relative min-h-0 flex-1 overflow-hidden" style={{ ["--dock" as string]: hasSong ? "136px" : "72px" }}>
+      <div className="mobile-shell np-hide relative flex min-h-0 flex-1 flex-col overflow-hidden" data-color-wash={wash && !page ? "" : undefined}>
         {page ? <Backdrop backdrop={page} place="page" scrim="elev" /> : <Ambient color={ambient} />}
-        <div className="relative flex h-full flex-col">
-          <MobileTopBar />
-          <main className="relative min-h-0 flex-1 overflow-hidden">
-            <div key={viewKey} className="relative h-full animate-in">
-              <MainView />
-            </div>
-          </main>
-        </div>
-        {/* Over the page, which scrolls behind them. */}
-        <div className="absolute inset-x-0 bottom-0 z-10">
-          <MiniPlayer />
+        <MobileTopBar />
+        <main className="relative min-h-0 flex-1 overflow-hidden">
+          <div key={viewKey} className={`relative h-full ${searching ? "" : "mobile-page-in"}`}>
+            <MainView />
+          </div>
+        </main>
+        <div className="mobile-dock relative z-10 shrink-0">
+          <MiniPlayer color={playingColor} />
           <BottomTabs />
         </div>
       </div>
@@ -215,7 +213,7 @@ export default function App() {
     <div className={`relative isolate flex h-full flex-col text-fg ${backgrounds.skin ? "" : "bg-bg"}`}>
       {backgrounds.skin && <Backdrop backdrop={backgrounds.skin} place="app" scrim="bg" className="absolute inset-0 -z-10" />}
       {isMobile ? (
-        <MobileApp page={backgrounds.page} ambient={showAmbient && !backgrounds.skin ? art.ambient : null} />
+        <MobileApp page={backgrounds.page} ambient={showAmbient && !backgrounds.skin ? art.ambient : null} playingColor={showAmbient ? art.playing : null} />
       ) : (
         <>
           <TitleBar>

@@ -110,7 +110,7 @@ export function PlaylistEditorHost() {
         role="dialog"
         aria-modal="true"
         aria-label={isNew ? "Create playlist" : "Edit details"}
-        className="max-h-[calc(100vh-32px)] w-[600px] overflow-y-auto rounded-2xl bg-panel p-6 shadow-2xl ring-1 ring-line"
+        className="max-h-[calc(100%-32px)] w-[600px] max-w-[calc(100%-24px)] overflow-y-auto rounded-2xl bg-panel p-6 shadow-2xl ring-1 ring-line mobile:p-4"
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key === "Escape") close();
@@ -120,23 +120,23 @@ export function PlaylistEditorHost() {
       >
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-[18px] font-bold">{isNew ? "Create playlist" : "Edit details"}</h2>
-          <button aria-label="Close" onClick={close} className="rounded-full p-1.5 text-muted transition-colors hover:bg-hover hover:text-fg">
+          <button aria-label="Close" onClick={close} className="rounded-full p-1.5 text-muted transition-colors hover:bg-hover hover:text-fg mobile:grid mobile:h-11 mobile:w-11 mobile:place-items-center">
             <X size={18} />
           </button>
         </div>
-        <div className="flex gap-5">
-          <div className="shrink-0">
+        <div className="flex gap-5 mobile:flex-col">
+          <div className="shrink-0 mobile:self-center">
             <button
               onClick={pickPhoto}
               disabled={!!importing}
-              className="group relative block h-[180px] w-[180px] overflow-hidden rounded-lg shadow-xl"
+              className="group relative block h-[180px] w-[180px] overflow-hidden rounded-lg shadow-xl mobile:h-28 mobile:w-36"
               aria-label="Choose photo"
               title="A picture, GIF or short video (up to 10 s)"
             >
               <PlaylistCover playlist={preview} className="h-full w-full" iconSize={56} size="full" motion="page" />
               <span
                 className={`absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60 text-[13px] font-semibold text-white transition-opacity duration-200 ${
-                  importing === "cover" ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+                  importing === "cover" ? "opacity-100" : "opacity-0 group-hover:opacity-100 mobile:opacity-100"
                 }`}
               >
                 {importing === "cover" ? <Loader2 size={28} className="animate-spin" /> : coverId ? <Pencil size={28} /> : <ImagePlus size={30} />}
@@ -187,7 +187,7 @@ export function PlaylistEditorHost() {
           onChange={setBackground}
         />
 
-        <div className="mt-5 flex items-center justify-between gap-4">
+        <div className="mt-5 flex items-center justify-between gap-4 mobile:flex-wrap">
           <p className="text-[11px] text-faint">
             Pictures, GIFs and videos are copied into Undertone; the original file isn't needed afterwards. Videos never play sound.
             {animationOff && (motionId || backgroundMoves) && " GIFs and videos show a still frame until you turn them on in Settings → Visual."}
@@ -195,7 +195,7 @@ export function PlaylistEditorHost() {
           <button
             onClick={save}
             disabled={!name.trim() || busy || !!importing}
-            className="shrink-0 rounded-full bg-fg px-7 py-2.5 text-[14px] font-bold text-bg transition-transform hover:scale-[1.03] active:scale-[0.98] disabled:opacity-50"
+            className="shrink-0 rounded-full bg-fg px-7 py-2.5 text-[14px] font-bold text-bg transition-transform hover:scale-[1.03] active:scale-[0.98] disabled:opacity-50 mobile:min-h-11 mobile:w-full"
           >
             {isNew ? "Create" : "Save"}
           </button>
@@ -223,7 +223,7 @@ function BackgroundSection({
   const set = (p: Partial<BackdropOptions>) => background && onChange({ ...background, ...p });
   return (
     <div className="mt-5 border-t border-line pt-4">
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex items-center justify-between gap-3 mobile:flex-wrap">
         <div>
           <div className="text-[13px] font-semibold">Background</div>
           <div className="text-[11.5px] text-faint">A photo, GIF or video (up to 60 s, 1080p) behind the playlist's page.</div>
@@ -250,8 +250,8 @@ function BackgroundSection({
         </div>
       </div>
       {background && (
-        <div className="flex gap-4">
-          <div className="relative h-[132px] w-[236px] shrink-0 overflow-hidden rounded-lg bg-elev ring-1 ring-line">
+        <div className="flex gap-4 mobile:flex-col">
+          <div className="relative h-[132px] w-[236px] shrink-0 overflow-hidden rounded-lg bg-elev ring-1 ring-line mobile:w-full">
             <Backdrop backdrop={background} place="page" scrim="elev" />
             <div className="relative px-3 pt-6">
               <div className="text-[10px] font-semibold text-fg/80">Playlist</div>

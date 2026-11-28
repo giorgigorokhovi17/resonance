@@ -1,5 +1,5 @@
 import { ArrowDownToLine, BarChart3, ChevronLeft, ChevronRight, Download, FolderTree, Heart, ListMusic, ListOrdered, Menu, Music2, Pause, Play, RefreshCw, Search, Settings2, SkipForward, SlidersHorizontal, X } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { api } from "../lib/api";
 import { displayArtist } from "../lib/format";
 import { useLiveCover, useLiveMotion } from "../store/library";
@@ -22,25 +22,32 @@ const TABS: { label: string; icon: ReactNode; view: View; match: View["kind"][] 
 ];
 
 /** The views with a tab of their own need no way back. */
-const isTopLevel = (v: View) => ["songs", "playlists", "search", "sources", "more"].includes(v.kind);
+const isTopLevel = (v: View) => v.kind === "playlists" ? !v.hidden : ["songs", "search", "sources", "more"].includes(v.kind);
 
 export function BottomTabs() {
   const view = useUi((s) => s.view);
   const setView = useUi((s) => s.setView);
   const badge = useDownloadsBadge();
+  const activeTab = TABS.findIndex((t) => t.match.includes(view.kind));
   return (
-    <nav className="glass-bar flex h-[64px] shrink-0 items-stretch" aria-label="Main">
-      {TABS.map((t) => {
-        const on = t.match.includes(view.kind);
+    <nav className="glass-bar relative flex h-[62px] shrink-0 items-stretch" aria-label="Main">
+      <div aria-hidden="true" className="mobile-tab-highlight pointer-events-none absolute left-0 top-1.5 grid place-items-center"
+        style={{ ["--active-tab" as string]: activeTab }}>
+        <span className="h-8 w-11 rounded-xl bg-accent/15" />
+      </div>
+      {TABS.map((t, index) => {
+        const on = activeTab === index;
         return (
           <button
             key={t.label}
             aria-current={on ? "page" : undefined}
             data-downloads-target={t.label === "Sources" || undefined}
-            onClick={() => setView(t.view)}
-            className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-transform duration-150 active:scale-90 ${on ? "text-accent" : "text-muted"}`}
+            onClick={() => {
+              if (t.view.kind !== "search" || view.kind !== "search") setView(t.view);
+            }}
+            className={`relative flex min-w-0 flex-1 flex-col items-center gap-0.5 pt-1.5 text-[11px] transition duration-200 active:scale-95 ${on ? "font-bold text-accent" : "font-medium text-muted"}`}
           >
-            <span className={`flex h-7 w-14 items-center justify-center rounded-full transition-all duration-200 ${on ? "scale-105 bg-accent/15" : ""}`}>{t.icon}</span>
+            <span className="flex h-8 w-11 items-center justify-center">{t.icon}</span>
             {t.label}
             {t.label === "Sources" && badge > 0 && (
               <span className="absolute left-1/2 top-1.5 ml-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-on-accent">
@@ -55,26 +62,28 @@ export function BottomTabs() {
 }
 
 function MiniProgress() {
-  const duration = usePlayer((s) => s.status?.duration ?? 0);
+  const status = usePlayer((s) => s.status);
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let raf = 0;
+    const duration = status?.duration ?? 0;
     const tick = () => {
-      if (bar.current) bar.current.style.width = `${duration > 0 ? Math.min(100, (livePosition() / duration) * 100) : 0}%`;
-      raf = requestAnimationFrame(tick);
+      const progress = duration > 0 ? Math.max(0, Math.min(1, livePosition() / duration)) : 0;
+      if (bar.current) bar.current.style.transform = `scaleX(${progress})`;
+      if (status?.state === "playing") raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
+    tick();
     return () => cancelAnimationFrame(raf);
-  }, [duration]);
+  }, [status]);
   return (
-    <div className="absolute inset-x-3 bottom-0 h-0.5 overflow-hidden rounded-full bg-fg/15">
-      <div ref={bar} className="h-full bg-gradient-to-r from-accent to-accent2" />
+    <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-fg/10">
+      <div ref={bar} className="h-full origin-left bg-gradient-to-r from-accent2 to-accent" style={{ transform: "scaleX(0)" }} />
     </div>
   );
 }
 
 /** The song playing, above the tabs. Tap it for the full player. */
-export function MiniPlayer() {
+export function MiniPlayer({ color }: { color: string | null }) {
   const track = usePlayer((s) => s.status?.track ?? s.queue.items.find((i) => i.uid === s.queue.currentUid)?.track ?? null);
   const playing = usePlayer((s) => s.status?.state === "playing");
   const coverId = useLiveCover(track);
@@ -83,35 +92,32 @@ export function MiniPlayer() {
   const showQuality = useListStyle((s) => s.playerQuality);
   if (!track) return null;
   return (
-    <div className="shrink-0 px-2 pb-2 animate-in">
-      <div
-        onClick={() => setNowPlaying(true)}
-        className="glass-card relative flex h-14 items-center gap-3 overflow-hidden rounded-2xl pl-2 pr-1 ring-1 ring-line transition-transform duration-150 active:scale-[0.98]"
-      >
-        <div className="relative h-10 w-10 shrink-0">
-          <Cover coverId={coverId} motionId={motionId} motion="tile" className="h-10 w-10" rounded="rounded-lg" iconSize={18} />
-          <span className="pointer-events-none absolute inset-0 flex items-end justify-center gap-[2.5px] rounded-lg bg-black/35 pb-2">
-            <i className={`eq-bar block h-3 w-[2.5px] rounded-full bg-accent ${playing ? "" : "paused"}`} />
-            <i className={`eq-bar block h-3 w-[2.5px] rounded-full bg-accent2 ${playing ? "" : "paused"}`} style={{ animationDelay: "0.22s" }} />
-            <i className={`eq-bar block h-3 w-[2.5px] rounded-full bg-accent ${playing ? "" : "paused"}`} style={{ animationDelay: "0.44s" }} />
+    <div className="shrink-0 px-3 pb-2 pt-1">
+      <div className="mobile-player-card relative flex h-[64px] items-center gap-0.5 overflow-hidden rounded-2xl pr-1 ring-1 ring-line"
+        style={color ? { "--player-color": color } as CSSProperties : undefined}>
+        <button aria-label="Open now playing" onClick={() => setNowPlaying(true)} className="flex h-full min-w-0 flex-1 items-center gap-3 pl-2 text-left active:bg-hover">
+          <span className="shrink-0">
+            <Cover key={track.path} coverId={coverId} motionId={motionId} motion="tile" className="mobile-cover-in h-11 w-11" rounded="rounded-lg" iconSize={18} />
           </span>
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-[14px] font-semibold">{track.title}</div>
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="min-w-0 truncate text-[12.5px] text-muted">{displayArtist(track)}</span>
-            {showQuality && <Quality t={track} />}
-          </div>
-        </div>
+          <span className="block min-w-0 flex-1">
+            <span className="block truncate text-[14px] font-bold">{track.title}</span>
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="min-w-0 truncate text-[12.5px] text-muted">{displayArtist(track)}</span>
+              {showQuality && <Quality t={track} />}
+            </span>
+          </span>
+        </button>
         <button
           aria-label={playing ? "Pause" : "Play"}
           onClick={(e) => {
             e.stopPropagation();
             api.togglePlay();
           }}
-          className="flex h-11 w-11 shrink-0 items-center justify-center transition-transform active:scale-85"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent transition-transform active:scale-90 motion-reduce:transition-none"
         >
-          {playing ? <Pause size={24} fill="currentColor" strokeWidth={0} /> : <Play size={24} fill="currentColor" strokeWidth={0} />}
+          <span key={String(playing)} className="mobile-icon-in">
+            {playing ? <Pause size={21} fill="currentColor" strokeWidth={0} /> : <Play size={21} fill="currentColor" strokeWidth={0} className="translate-x-px" />}
+          </span>
         </button>
         <button
           aria-label="Next"
@@ -135,9 +141,9 @@ export function MobileTopBar() {
   if (view.kind === "search") return <SearchBar />;
   if (isTopLevel(view)) return null;
   return (
-    <div className="flex h-11 shrink-0 items-center px-1">
-      <button aria-label="Back" onClick={() => useUi.getState().goBack()} className="flex h-11 w-11 items-center justify-center text-fg">
-        <ChevronLeft size={26} />
+    <div className="relative flex h-12 shrink-0 items-center px-3">
+      <button onClick={() => useUi.getState().goBack()} className="flex h-11 items-center gap-0.5 rounded-full px-2 text-sm font-semibold text-accent active:bg-hover">
+        <ChevronLeft size={21} /> Back
       </button>
     </div>
   );
@@ -153,18 +159,23 @@ function SearchBar() {
     return () => clearTimeout(h);
   }, [q]);
   return (
-    <div className="relative shrink-0 px-3 pb-1 pt-2">
-      <Search size={17} className="pointer-events-none absolute left-6 top-1/2 mt-0.5 -translate-y-1/2 text-faint" />
+    <div className="mobile-page-in relative shrink-0 px-4 pb-2 pt-4">
+      <Search size={19} className="pointer-events-none absolute left-7 top-10 -translate-y-1/2 text-accent" />
       <input
         autoFocus
+        aria-label="Search your library"
+        enterKeyHint="search"
         value={q}
         onChange={(e) => setQ(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
         placeholder="Songs, artists, albums"
         spellCheck={false}
-        className="h-11 w-full rounded-xl bg-panel pl-10 pr-10 text-fg outline-none ring-1 ring-line placeholder:text-faint focus:ring-accent"
+        className="h-12 w-full rounded-2xl bg-panel pl-10 pr-12 text-fg outline-none ring-1 ring-line placeholder:text-muted focus:ring-accent"
       />
       {q && (
-        <button aria-label="Clear search" onClick={() => setQ("")} className="absolute right-3 top-1/2 mt-0.5 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-faint">
+        <button aria-label="Clear search" onClick={() => setQ("")} className="absolute right-4 top-4 flex h-12 w-12 items-center justify-center text-muted">
           <X size={17} />
         </button>
       )}
@@ -174,8 +185,8 @@ function SearchBar() {
 
 function MoreRow({ icon, label, onClick, trailing, chevron = true }: { icon: ReactNode; label: string; onClick: () => void; trailing?: ReactNode; chevron?: boolean }) {
   return (
-    <button onClick={onClick} className="flex h-14 w-full items-center gap-4 px-5 text-left text-[15px] active:bg-hover">
-      <span className="text-muted">{icon}</span>
+    <button onClick={onClick} className="flex min-h-15 w-full items-center gap-3 px-4 text-left text-[15px] font-medium active:bg-hover">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-elev text-accent ring-1 ring-line">{icon}</span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {trailing}
       {chevron && <ChevronRight size={18} className="text-faint" />}
@@ -188,28 +199,41 @@ export function MoreView() {
   const setView = useUi((s) => s.setView);
   const toggleDownloads = useUi((s) => s.toggleDownloads);
   const badge = useDownloadsBadge();
+  const shortcuts = [
+    { label: "Listening stats", icon: BarChart3, open: () => setView({ kind: "stats" }) },
+    { label: "Sync with PC", icon: RefreshCw, open: () => setView({ kind: "settings", section: "sync" }) },
+  ];
   return (
     <div className="h-full overflow-y-auto">
       <ViewHeader title="More" />
-      <MoreRow icon={<RefreshCw size={20} className="text-accent" />} label="Sync with PC" onClick={() => setView({ kind: "settings" })} />
-      <MoreRow
-        icon={<ArrowDownToLine size={20} />}
-        label="Downloads"
-        onClick={toggleDownloads}
-        trailing={badge > 0 ? <span className="rounded-full bg-accent px-2 text-[12px] font-bold text-on-accent">{badge}</span> : undefined}
-      />
-      <MoreRow icon={<ListOrdered size={20} />} label="Queue" onClick={() => setView({ kind: "queue" })} />
-      <MoreRow icon={<FolderTree size={20} />} label="Folders" onClick={() => setView({ kind: "folders" })} />
-      <MoreRow icon={<SlidersHorizontal size={20} />} label="Equalizer" onClick={() => setView({ kind: "eq" })} />
-      <MoreRow icon={<BarChart3 size={20} />} label="Your stats" onClick={() => setView({ kind: "stats" })} />
-      <MoreRow icon={<Settings2 size={20} />} label="Settings" onClick={() => setView({ kind: "settings" })} />
-      <div className="mx-5 my-2 h-px bg-line" />
-      <MoreRow
-        icon={<Heart size={20} className="text-[#ef5b8a]" />}
-        label="Support Undertone"
-        chevron={false}
-        onClick={() => api.openUrl(DONATE_URL).catch((e) => usePlayer.getState().pushToast("error", String(e)))}
-      />
+      <div className="mx-auto max-w-2xl space-y-4 px-4 pb-6">
+        <div className="grid grid-cols-2 gap-3">
+          {shortcuts.map(({ label, icon: Icon, open }) => (
+            <button key={label} onClick={open} className="mobile-feature-panel flex min-h-28 min-w-0 flex-col items-start justify-between gap-3 rounded-3xl p-4 text-left text-sm font-bold ring-1 ring-line transition-transform active:scale-[0.98] motion-reduce:transition-none">
+              <Icon size={26} strokeWidth={1.75} className="text-accent" />
+              <span className="flex w-full items-center justify-between gap-1">{label}<ChevronRight size={16} className="shrink-0 text-muted" /></span>
+            </button>
+          ))}
+        </div>
+        <div className="divide-y divide-line overflow-hidden rounded-3xl bg-panel ring-1 ring-line">
+          <MoreRow
+            icon={<ArrowDownToLine size={20} />}
+            label="Downloads"
+            onClick={toggleDownloads}
+            trailing={badge > 0 ? <span className="rounded-full bg-accent px-2 text-xs font-bold text-on-accent">{badge}</span> : undefined}
+          />
+          <MoreRow icon={<ListOrdered size={20} />} label="Queue" onClick={() => setView({ kind: "queue" })} />
+          <MoreRow icon={<FolderTree size={20} />} label="Folders" onClick={() => setView({ kind: "folders" })} />
+          <MoreRow icon={<SlidersHorizontal size={20} />} label="Equalizer" onClick={() => setView({ kind: "eq" })} />
+          <MoreRow icon={<Settings2 size={20} />} label="Settings" onClick={() => setView({ kind: "settings" })} />
+          <MoreRow
+            icon={<Heart size={20} />}
+            label="Support Undertone"
+            chevron={false}
+            onClick={() => api.openUrl(DONATE_URL).catch((e) => usePlayer.getState().pushToast("error", String(e)))}
+          />
+        </div>
+      </div>
     </div>
   );
 }
@@ -234,24 +258,28 @@ export function useBackButton() {
     const onBack = () => {
       armed = false;
       const u = useUi.getState();
-      const dialog = document.querySelector("[aria-modal=true]");
+      const dialogs = document.querySelectorAll("[aria-modal=true]");
+      const dialog = dialogs[dialogs.length - 1];
       if (useMenu.getState().open) useMenu.getState().close();
       else if (dialog) dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-      else if (u.backAction) u.backAction();
       else if (u.lyricsOpen) u.setLyricsOpen(false);
       else if (u.queueOpen) u.toggleQueue();
       else if (u.downloadsOpen) u.toggleDownloads();
       else if (u.nowPlaying) u.setNowPlaying(false);
+      else if (u.backAction) u.backAction();
       else u.goBack();
       arm();
     };
     window.addEventListener("popstate", onBack);
     const unUi = useUi.subscribe(arm);
     const unMenu = useMenu.subscribe(arm);
+    const dialogs = new MutationObserver(arm);
+    dialogs.observe(document.body, { childList: true, subtree: true });
     return () => {
       window.removeEventListener("popstate", onBack);
       unUi();
       unMenu();
+      dialogs.disconnect();
     };
   }, []);
 }

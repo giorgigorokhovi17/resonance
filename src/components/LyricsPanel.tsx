@@ -150,6 +150,11 @@ export function LyricsDialog() {
         aria-label="Lyrics"
         className="flex h-[min(720px,82vh)] w-[min(620px,92vw)] flex-col overflow-hidden rounded-2xl bg-panel shadow-2xl ring-1 ring-line mobile:h-full mobile:w-full mobile:rounded-none mobile:ring-0"
         onMouseDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape") return;
+          e.stopPropagation();
+          setOpen(false);
+        }}
       >
         <div className="flex shrink-0 items-center gap-4 border-b border-line/70 p-4">
           <Cover coverId={coverId} motionId={motionId} motion="tile" className="h-14 w-14 shrink-0 shadow-md" iconSize={22} />
@@ -162,7 +167,7 @@ export function LyricsDialog() {
             aria-label="Close lyrics"
             title="Close (Esc)"
             onClick={() => setOpen(false)}
-            className="rounded-full p-2 text-muted transition-colors hover:bg-hover hover:text-fg"
+            className="rounded-full p-2 text-muted transition-colors hover:bg-hover hover:text-fg mobile:grid mobile:h-11 mobile:w-11 mobile:place-items-center"
           >
             <X size={18} />
           </button>

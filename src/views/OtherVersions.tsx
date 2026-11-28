@@ -60,14 +60,14 @@ export function OtherVersions({
         role="dialog"
         aria-modal="true"
         aria-label="Other versions"
-        className="flex max-h-[80vh] w-[720px] max-w-[calc(100vw-32px)] flex-col rounded-xl bg-panel shadow-2xl ring-1 ring-line"
+        className="flex max-h-[80vh] w-[720px] max-w-[calc(100vw-32px)] flex-col rounded-xl bg-panel shadow-2xl ring-1 ring-line mobile:max-h-[calc(100%-24px)] mobile:rounded-2xl"
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key === "Escape") onClose();
           e.stopPropagation();
         }}
       >
-        <div className="flex items-start gap-3 border-b border-line px-5 py-4">
+        <div className="flex items-start gap-3 border-b border-line px-5 py-4 mobile:flex-wrap mobile:px-4 mobile:py-2">
           <div className="min-w-0 flex-1">
             <h2 className="text-[15px] font-semibold">Other versions</h2>
             <div className="truncate text-[12.5px] text-muted">
@@ -76,15 +76,15 @@ export function OtherVersions({
             </div>
           </div>
           {!busy && (
-            <button onClick={() => search(true)} className="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[12px] ring-1 ring-line hover:bg-hover">
+            <button onClick={() => search(true)} className="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[12px] ring-1 ring-line hover:bg-hover mobile:order-last mobile:min-h-11">
               <RotateCw size={12} /> Search again
             </button>
           )}
-          <button autoFocus aria-label="Close" onClick={onClose} className="rounded p-1 text-faint hover:text-fg">
+          <button autoFocus aria-label="Close" onClick={onClose} className="rounded p-1 text-faint hover:text-fg mobile:grid mobile:h-11 mobile:w-11 mobile:place-items-center">
             <X size={16} />
           </button>
         </div>
-        <div className="min-h-[120px] overflow-y-auto px-5 py-3">
+        <div className="min-h-[120px] overflow-y-auto px-5 py-3 mobile:min-h-0 mobile:px-4">
           {busy && (
             <div className="flex items-center gap-2 py-6 text-[12.5px] text-muted">
               <Loader2 size={14} className="animate-spin" /> Searching Soulseek and YouTube. This takes about 20 seconds.
@@ -97,7 +97,7 @@ export function OtherVersions({
           {!busy &&
             res?.groups.map((g) => (
               <section key={g.key} className="py-2">
-                <div className="mb-1 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wider text-muted">
+                <div className="mb-1 flex flex-wrap items-center gap-2 text-[12px] font-semibold uppercase tracking-wider text-muted">
                   {g.label}
                   {g.requested && <span className="rounded-full bg-hover px-2 py-0.5 text-[10.5px] normal-case tracking-normal text-muted ring-1 ring-line">The playlist's version</span>}
                 </div>
@@ -110,17 +110,17 @@ export function OtherVersions({
                         type="button"
                         title={f.path}
                         onClick={() => onPick({ ...f, version: g.label })}
-                        className="flex w-full min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-left text-[12px] text-muted transition-colors hover:bg-hover hover:text-fg"
+                        className="flex w-full min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-left text-[12px] text-muted transition-colors hover:bg-hover hover:text-fg mobile:flex-wrap mobile:bg-hover mobile:p-2"
                       >
                         <FormatBadge f={f} />
-                        <span className="min-w-0 truncate text-fg">{f.name}</span>
+                        <span className="min-w-0 truncate text-fg mobile:order-first mobile:basis-full mobile:whitespace-normal mobile:[overflow-wrap:anywhere]">{f.name}</span>
                         {isRec && <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-[10.5px] font-semibold text-accent ring-1 ring-accent/30">Recommended</span>}
                         {!f.sameArtist && (
                           <span className="shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold text-warn ring-1 ring-warn/30" title="The playlist's artist isn't in this file's name. Check it's the right song.">
                             Different artist
                           </span>
                         )}
-                        <span className="ml-auto shrink-0 pl-2 text-faint">
+                        <span className="ml-auto shrink-0 pl-2 text-faint mobile:ml-0 mobile:basis-full mobile:pl-0 mobile:text-muted mobile:[overflow-wrap:anywhere]">
                           {f.size > 0 && `${mb(f.size)} · `}
                           {f.username} · {f.why} · {lengthText(f.lengthDelta)}
                         </span>

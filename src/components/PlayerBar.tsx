@@ -17,6 +17,7 @@ export function IconButton({
   children,
   onClick,
   label,
+  caption,
   active,
   size = "md",
   disabled,
@@ -24,6 +25,7 @@ export function IconButton({
   children: ReactNode;
   onClick?: (e: MouseEvent<HTMLButtonElement>) => void;
   label: string;
+  caption?: string;
   active?: boolean;
   size?: "sm" | "md";
   disabled?: boolean;
@@ -35,10 +37,11 @@ export function IconButton({
       disabled={disabled}
       onClick={onClick}
       className={`relative flex items-center justify-center rounded-full transition-colors disabled:opacity-30 ${
-        size === "sm" ? "h-8 w-8" : "h-9 w-9 mobile:h-11 mobile:w-11"
+        caption ? "min-h-14 min-w-14 flex-col gap-1" : size === "sm" ? "h-8 w-8" : "h-9 w-9 mobile:h-11 mobile:w-11"
       } ${active ? "text-accent" : "text-muted hover:text-fg"} hover:bg-hover`}
     >
       {children}
+      {caption && <span aria-hidden="true" className="text-[11px] font-medium leading-none">{caption}</span>}
       {active && <span className="absolute bottom-0.5 h-1 w-1 rounded-full bg-accent" />}
     </button>
   );
@@ -47,13 +50,13 @@ export function IconButton({
 export function PlayButton({ big = false }: { big?: boolean }) {
   const state = usePlayer((s) => s.status?.state);
   const playing = state === "playing";
-  const sz = big ? "h-14 w-14" : "h-10 w-10";
+  const sz = big ? "h-14 w-14 mobile:h-16 mobile:w-16" : "h-10 w-10";
   return (
     <button
       aria-label={playing ? "Pause" : "Play"}
       title={playing ? "Pause (Space)" : "Play (Space)"}
       onClick={() => api.togglePlay()}
-      className={`${sz} flex items-center justify-center rounded-full bg-fg text-bg shadow-md transition-transform hover:scale-105 active:scale-95`}
+      className={`${sz} flex items-center justify-center rounded-full bg-fg text-bg shadow-md transition-transform hover:scale-105 active:scale-95 motion-reduce:transition-none mobile:accent-gradient mobile:text-on-accent`}
     >
       {playing ? (
         <Pause size={big ? 24 : 18} fill="currentColor" strokeWidth={0} />
@@ -69,7 +72,7 @@ export function TransportControls({ big = false }: { big?: boolean }) {
   const RepeatIcon = queue.repeat === "one" ? Repeat1 : Repeat;
   const ic = big ? 20 : 17;
   return (
-    <div className={`flex items-center ${big ? "gap-4" : "gap-2"}`}>
+    <div className={`flex items-center ${big ? "gap-4 mobile:w-full mobile:max-w-sm mobile:justify-between mobile:gap-0" : "gap-2"}`}>
       <IconButton label="Shuffle (S)" active={queue.shuffle} onClick={() => api.setShuffle(!queue.shuffle)}>
         <Shuffle size={ic - 1} />
       </IconButton>
@@ -146,7 +149,7 @@ function setEffects(next: EffectSettings) {
 }
 
 /** Speed (pitch follows, like a record) and reverb, in a small panel above the button. */
-export function EffectsButton() {
+export function EffectsButton({ caption }: { caption?: string }) {
   const fx = usePlayer((s) => s.settings?.effects) ?? { speed: 1, reverb: 0 };
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -168,11 +171,11 @@ export function EffectsButton() {
   const label = active ? `Effects: ${speedText}${fx.reverb > 0 ? `, reverb ${Math.round(fx.reverb * 100)}%` : ""}` : "Effects";
   return (
     <div ref={box} className="relative">
-      <IconButton label={label} active={active} onClick={() => setOpen(!open)}>
+      <IconButton label={label} caption={caption} active={active} onClick={() => setOpen(!open)}>
         <AudioWaveform size={16} />
       </IconButton>
       {open && (
-        <div className="absolute bottom-full right-0 z-50 mb-2 w-72 rounded-xl bg-panel p-4 text-left shadow-xl ring-1 ring-line mobile:fixed mobile:inset-x-3 mobile:bottom-24 mobile:mb-0 mobile:w-auto">
+        <div className="absolute bottom-full right-0 z-50 mb-2 w-72 rounded-xl bg-panel p-4 text-left shadow-xl ring-1 ring-line mobile:fixed mobile:inset-x-3 mobile:bottom-16 mobile:mx-auto mobile:mb-0 mobile:max-h-[calc(100%-5rem)] mobile:w-auto mobile:max-w-sm mobile:overflow-y-auto">
           <div className="text-[13px] font-semibold">Effects</div>
           <div className="mt-3 flex gap-1.5">
             {EFFECT_PRESETS.map((p) => {
@@ -248,7 +251,7 @@ function fmtLeft(secs: number) {
 }
 
 /** Sleep timer: pause after a while, or stop when this song ends. */
-export function SleepButton() {
+export function SleepButton({ caption }: { caption?: string }) {
   const status = useSleep((s) => s.status);
   const [left, setLeft] = useState(sleepRemaining);
   useEffect(() => {
@@ -275,7 +278,7 @@ export function SleepButton() {
   ];
   return (
     <div className="flex items-center">
-      <IconButton label={label} active={active} onClick={(e) => openMenu(e, items)}>
+      <IconButton label={label} caption={caption} active={active} onClick={(e) => openMenu(e, items)}>
         <Moon size={16} />
       </IconButton>
       {status.mode === "minutes" && left != null && (

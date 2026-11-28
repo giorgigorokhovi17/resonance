@@ -1,11 +1,13 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDown, ArrowUp, AudioLines, CheckSquare, Play } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { usePinchDensity } from "../hooks/usePinchDensity";
+import { useVirtualRowHeight } from "../hooks/useVirtualRowHeight";
 import { fmtTime } from "../lib/format";
 import { isMobile } from "../lib/platform";
 import type { Track } from "../lib/types";
 import { compareText } from "../store/library";
-import { useRowHeight } from "../store/listStyle";
+import { useRowHeight, zoomSongList } from "../store/listStyle";
 import { usePlayer } from "../store/player";
 import { openMenu, type MenuItem } from "./ContextMenu";
 import { Quality, SelectionBar, TrackRow, useBackAction } from "./TrackRow";
@@ -76,19 +78,22 @@ interface TrackTableProps {
   header?: ReactNode;
   /** Phone: the header, given what starts selecting. Used instead of header. */
   mobileHeader?: (select: () => void) => ReactNode;
+  /** Phone search results show full titles and can grow taller than the regular rows. */
+  searchResults?: boolean;
   onPlay: (sorted: Track[], index: number) => void;
   extraMenu?: (t: Track, index: number) => MenuItem[];
   emptyText?: string;
 }
 
 /** The same list for a phone: one song to a row, no columns, and songs can be selected. */
-function TrackList({ tracks, defaultSort, header, mobileHeader, onPlay, extraMenu, emptyText = "No tracks" }: TrackTableProps) {
+function TrackList({ tracks, defaultSort, header, mobileHeader, searchResults, onPlay, extraMenu, emptyText = "No tracks" }: TrackTableProps) {
   const parentRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [margin, setMargin] = useState(0);
   /** Paths of the ticked songs; null when not selecting. */
   const [picked, setPicked] = useState<Set<string> | null>(null);
   const size = useRowHeight();
+  usePinchDensity(parentRef, zoomSongList);
   const sorted = useMemo(() => (defaultSort ? sortTracks(tracks, defaultSort.key, defaultSort.dir) : tracks), [tracks, defaultSort]);
   useBackAction(picked ? () => setPicked(null) : null);
 
@@ -109,6 +114,7 @@ function TrackList({ tracks, defaultSort, header, mobileHeader, onPlay, extraMen
     overscan: 8,
     scrollMargin: margin,
   });
+  useVirtualRowHeight(virt, size, searchResults);
 
   const toggle = (t: Track) => {
     const next = new Set(picked);
@@ -118,7 +124,7 @@ function TrackList({ tracks, defaultSort, header, mobileHeader, onPlay, extraMen
   const chosen = sorted.filter((t) => picked?.has(t.path));
 
   return (
-    <div className="relative h-full">
+    <div className="relative flex h-full flex-col">
       {picked && (
         <SelectionBar
           count={chosen.length}
@@ -132,7 +138,7 @@ function TrackList({ tracks, defaultSort, header, mobileHeader, onPlay, extraMen
           onMenu={(e) => openMenu(e, trackMenuItems(chosen))}
         />
       )}
-      <div ref={parentRef} className="h-full overflow-y-auto">
+      <div ref={parentRef} className="min-h-0 flex-1 touch-pan-y overflow-y-auto">
         {mobileHeader ? mobileHeader(() => setPicked(new Set())) : header}
         {sorted.length === 0 ? (
           <div className="px-6 py-10 text-center text-[13px] text-faint">{emptyText}</div>
@@ -141,9 +147,16 @@ function TrackList({ tracks, defaultSort, header, mobileHeader, onPlay, extraMen
             {virt.getVirtualItems().map((vi) => {
               const t = sorted[vi.index];
               return (
-                <div key={vi.key} className="absolute inset-x-0" style={{ top: vi.start - margin, height: vi.size }}>
+                <div
+                  key={vi.key}
+                  ref={searchResults ? virt.measureElement : undefined}
+                  data-index={vi.index}
+                  className={`absolute inset-x-0 ${searchResults ? "flex flex-col" : ""}`}
+                  style={{ top: vi.start - margin, ...(searchResults ? { minHeight: size } : { height: vi.size }) }}
+                >
                   <TrackRow
                     track={t}
+                    searchResult={searchResults}
                     selected={picked ? picked.has(t.path) : undefined}
                     onPlay={() => (picked ? toggle(t) : onPlay(sorted, vi.index))}
                     onMenu={(e) =>

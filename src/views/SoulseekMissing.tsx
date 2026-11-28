@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../lib/api";
 import { flyToDownloads } from "../lib/fly";
 import { fmtTime } from "../lib/format";
+import { isMobile } from "../lib/platform";
 import { YOUTUBE, type FindMode, type FoundFile, type ReviewItem, type SlskJob } from "../lib/types";
 import { usePlayer } from "../store/player";
 import { useSoulseek } from "../store/soulseek";
@@ -50,21 +51,21 @@ export function JobStatus({ job }: { job: SlskJob }) {
     return (
       <span className="inline-flex shrink-0 items-center gap-2 text-[12px] text-warn" title={job.error ?? undefined}>
         {job.state === "failed" ? "Failed" : "Cancelled"}
-        <button onClick={() => api.slskRetry(job.id).catch(toastErr)} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-fg ring-1 ring-line hover:bg-hover">
+        <button onClick={() => api.slskRetry(job.id).catch(toastErr)} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-fg ring-1 ring-line hover:bg-hover mobile:min-h-11 mobile:px-3">
           <RotateCw size={11} /> Retry
         </button>
       </span>
     );
   const pct = job.size > 0 ? Math.round((job.bytes / job.size) * 100) : 0;
   return (
-    <span className="inline-flex shrink-0 items-center gap-2 text-[12px] text-muted">
-      <span className="h-1 w-20 overflow-hidden rounded-full bg-hover">
+    <span className="inline-flex shrink-0 items-center gap-2 text-[12px] text-muted mobile:flex">
+      <span className="h-1 w-20 overflow-hidden rounded-full bg-hover mobile:min-w-5 mobile:flex-1">
         <span className="block h-full bg-accent transition-[width]" style={{ width: `${job.state === "queued" ? 0 : pct}%` }} />
       </span>
-      <span className="tabular w-[110px]">
+      <span className="tabular w-[110px] mobile:w-auto">
         {job.state === "queued" ? (job.username === YOUTUBE ? "Starting…" : "Waiting for the user…") : `${pct}% · ${mb(job.speed)}/s`}
       </span>
-      <button aria-label="Cancel download" title="Cancel" onClick={() => api.slskCancel(job.id).catch(toastErr)} className="rounded p-0.5 text-faint hover:text-fg">
+      <button aria-label="Cancel download" title="Cancel" onClick={() => api.slskCancel(job.id).catch(toastErr)} className="rounded p-0.5 text-faint hover:text-fg mobile:grid mobile:h-11 mobile:w-11 mobile:place-items-center">
         <X size={12} />
       </button>
     </span>
@@ -148,7 +149,7 @@ export function SoulseekMissing({ playlistId, items }: { playlistId: number; ite
 
   if (!items.length) return null;
   const signedIn = status.state === "signedIn";
-  const ytReady = yt.enabled && yt.state === "ready";
+  const ytReady = !isMobile && yt.enabled && yt.state === "ready";
   const found = keys.filter((k) => finds[k]?.state === "found").length;
   const searched = keys.some((k) => finds[k]);
   const canSearch = signedIn || ytReady;
@@ -156,7 +157,7 @@ export function SoulseekMissing({ playlistId, items }: { playlistId: number; ite
   return (
     <section className="rounded-xl bg-panel/70 ring-1 ring-line animate-in" aria-label="Missing songs">
       <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 mobile:basis-full">
           <div className="text-[14.5px] font-semibold">Get missing songs</div>
           <div className="text-[12px] text-muted">
             {items.length} song{items.length === 1 ? "" : "s"} not in your library.
@@ -165,8 +166,8 @@ export function SoulseekMissing({ playlistId, items }: { playlistId: number; ite
           </div>
         </div>
         {!signedIn && !ytReady ? (
-          <button onClick={() => setView({ kind: "sources" })} className="rounded-full px-3 py-1.5 text-[12.5px] font-medium ring-1 ring-line hover:bg-hover">
-            Sign in to Soulseek or turn on YouTube
+          <button onClick={() => setView({ kind: "sources" })} className="rounded-full px-3 py-1.5 text-[12.5px] font-medium ring-1 ring-line hover:bg-hover mobile:min-h-11">
+            {isMobile ? "Sign in to Soulseek" : "Sign in to Soulseek or turn on YouTube"}
           </button>
         ) : running ? (
           <>
@@ -174,13 +175,13 @@ export function SoulseekMissing({ playlistId, items }: { playlistId: number; ite
               <Loader2 size={14} className="animate-spin" />
               Searching {run ? `${Math.min(run.done + 1, run.total)} of ${run.total}` : "…"}
             </span>
-            <button onClick={() => api.stopFind(playlistId)} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium ring-1 ring-line hover:bg-hover">
+            <button onClick={() => api.stopFind(playlistId)} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium ring-1 ring-line hover:bg-hover mobile:min-h-11">
               <Square size={12} /> Stop all
             </button>
           </>
         ) : (
           <>
-            <button onClick={() => find()} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium ring-1 ring-line hover:bg-hover">
+            <button onClick={() => find()} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium ring-1 ring-line hover:bg-hover mobile:min-h-11">
               <Search size={14} /> {searched ? "Search again" : signedIn ? "Find on Soulseek" : "Find on YouTube"}
             </button>
             {ytReady && (
@@ -195,7 +196,7 @@ export function SoulseekMissing({ playlistId, items }: { playlistId: number; ite
           </>
         )}
         {selected.length > 0 && (
-          <button onClick={(e) => download(e.currentTarget)} className="accent-gradient text-on-accent inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[12.5px] font-semibold">
+          <button onClick={(e) => download(e.currentTarget)} className="accent-gradient text-on-accent inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[12.5px] font-semibold mobile:min-h-11">
             <Download size={14} /> Download {selected.length}
           </button>
         )}
@@ -212,7 +213,7 @@ export function SoulseekMissing({ playlistId, items }: { playlistId: number; ite
           const smallest = files.length > 1 ? files.reduce((a, b) => (b.size < a.size ? b : a)) : undefined;
           const cancellable = running && (res?.state === "waiting" || res?.state === "searching");
           return (
-            <li key={k} className="flex items-start gap-3 px-4 py-2.5">
+            <li key={k} className="flex items-start gap-3 px-4 py-2.5 mobile:grid mobile:grid-cols-[auto_minmax(0,1fr)] mobile:px-3">
               <input
                 type="checkbox"
                 aria-label={`Download ${r.title}`}
@@ -223,8 +224,8 @@ export function SoulseekMissing({ playlistId, items }: { playlistId: number; ite
                 className="mt-1 accent-[var(--c-accent)]"
               />
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <div className="min-w-0 truncate text-[13px]">
+                <div className="flex items-center gap-2 mobile:flex-wrap">
+                  <div className="min-w-0 truncate text-[13px] mobile:basis-full mobile:whitespace-normal mobile:[overflow-wrap:anywhere]">
                     {r.title || "(no title)"}
                     <span className="text-muted"> · {r.artists.join(", ") || "Unknown artist"}</span>
                     {r.durationMs != null && <span className="tabular text-faint"> · {fmtTime(r.durationMs / 1000)}</span>}
@@ -233,7 +234,7 @@ export function SoulseekMissing({ playlistId, items }: { playlistId: number; ite
                     <button
                       onClick={() => setVersionsOf(item)}
                       title="Find the original, slowed, sped up, hardstyle and other versions of this song"
-                      className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] text-muted ring-1 ring-line hover:bg-hover hover:text-fg"
+                      className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] text-muted ring-1 ring-line hover:bg-hover hover:text-fg mobile:ml-0 mobile:min-h-11"
                     >
                       <Layers size={11} /> Other versions
                     </button>
@@ -242,7 +243,7 @@ export function SoulseekMissing({ playlistId, items }: { playlistId: number; ite
                     <button
                       onClick={() => api.skipFind(k).catch(toastErr)}
                       title="Don't search for this song"
-                      className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] text-muted ring-1 ring-line hover:bg-hover hover:text-fg"
+                      className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] text-muted ring-1 ring-line hover:bg-hover hover:text-fg mobile:ml-0 mobile:min-h-11"
                     >
                       <X size={11} /> Cancel search
                     </button>
@@ -272,20 +273,20 @@ export function SoulseekMissing({ playlistId, items }: { playlistId: number; ite
                           title={on ? "Click again to choose none" : file.path}
                           // Clicking the chosen file again leaves the song out.
                           onClick={() => setPick((p) => ({ ...p, [k]: on ? "" : file.path }))}
-                          className={`flex w-full min-w-0 items-center gap-2 rounded-md px-1.5 py-0.5 text-left text-[11.5px] transition-colors hover:bg-hover disabled:cursor-default ${on ? "text-fg" : "text-muted"}`}
+                          className={`flex w-full min-w-0 items-center gap-2 rounded-md px-1.5 py-0.5 text-left text-[11.5px] transition-colors hover:bg-hover disabled:cursor-default mobile:flex-wrap mobile:gap-1.5 mobile:bg-hover mobile:p-2 ${on ? "text-fg" : "text-muted"}`}
                         >
                           <span className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full ring-1 ${on ? "bg-accent ring-accent" : "ring-faint"}`}>
                             {on && <span className="h-1.5 w-1.5 rounded-full bg-bg" />}
                           </span>
                           <FormatBadge f={file} />
-                          <span className="min-w-0 truncate">{file.name}</span>
+                          <span className="min-w-0 truncate mobile:order-first mobile:basis-full mobile:whitespace-normal mobile:text-xs mobile:[overflow-wrap:anywhere]">{file.name}</span>
                           {other && file.path === other.path && file.username === other.username ? (
                             <Tag tone="muted">{other.version}</Tag>
                           ) : (
                             i === 0 && res?.state === "found" && <Tag tone="accent">Recommended</Tag>
                           )}
                           {smallest && file.path === smallest.path && file.username === smallest.username && i !== 0 && <Tag tone="muted">Smallest</Tag>}
-                          <span className="shrink-0 text-faint">
+                          <span className="shrink-0 text-faint mobile:basis-full mobile:text-muted mobile:[overflow-wrap:anywhere]">
                             {mb(file.size)} · {file.username} · {file.why}
                           </span>
                         </button>
@@ -295,7 +296,7 @@ export function SoulseekMissing({ playlistId, items }: { playlistId: number; ite
                   </div>
                 )}
               </div>
-              {job && <JobStatus job={job} />}
+              {job && <div className="contents mobile:col-start-2 mobile:block"><JobStatus job={job} /></div>}
             </li>
           );
         })}

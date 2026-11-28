@@ -29,7 +29,7 @@ function toRef(s: OnlineSuggestion): TrackRef {
 }
 
 const addBtn =
-  "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-medium text-muted ring-1 ring-line transition-colors hover:bg-hover hover:text-fg disabled:opacity-40";
+  "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-medium text-muted ring-1 ring-line transition-colors hover:bg-hover hover:text-fg disabled:opacity-40 mobile:min-h-11";
 
 /** "Recommended songs" under a playlist: library songs that fit, plus (on request) songs you don't have. */
 export function PlaylistRecommendations({ id }: { id: number }) {
@@ -88,8 +88,8 @@ export function PlaylistRecommendations({ id }: { id: number }) {
   if (recs === null) return null;
 
   return (
-    <section className="mx-6 mt-8 border-t border-line pt-6">
-      <div className="flex items-end gap-3 px-2 pb-3">
+    <section className="mx-6 mt-8 border-t border-line pt-6 mobile:mx-4">
+      <div className="flex items-end gap-3 px-2 pb-3 mobile:flex-wrap mobile:items-start">
         <div className="min-w-0 flex-1">
           <h2 className="flex items-center gap-2 text-[17px] font-bold">
             <Sparkles size={16} className="text-accent" /> Recommended songs
@@ -118,7 +118,7 @@ export function PlaylistRecommendations({ id }: { id: number }) {
         return (
           <div
             key={t.path}
-            className="group flex h-14 items-center gap-3 rounded-md px-2 transition-colors hover:bg-hover"
+            className="group flex h-14 items-center gap-3 rounded-md px-2 transition-colors hover:bg-hover mobile:gap-2 mobile:px-0"
             onDoubleClick={() => playTracks([t], 0)}
             title={t.path}
           >
@@ -128,7 +128,7 @@ export function PlaylistRecommendations({ id }: { id: number }) {
                 aria-label={`Play ${t.title}`}
                 title="Play"
                 onClick={() => playTracks([t], 0)}
-                className="absolute inset-0 flex items-center justify-center rounded bg-black/50 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+                className="absolute inset-0 flex items-center justify-center rounded bg-black/50 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 mobile:opacity-100"
               >
                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-on-accent shadow-md">
                   <Play size={13} fill="currentColor" strokeWidth={0} className="translate-x-px" />
@@ -160,7 +160,7 @@ export function PlaylistRecommendations({ id }: { id: number }) {
         <>
           <div className="px-2 pb-1 pt-4 text-[12px] font-semibold text-fg/80">Not in your library</div>
           {online.map((s) => (
-            <div key={s.deezerId} className="flex h-14 items-center gap-3 rounded-md px-2 transition-colors hover:bg-hover">
+            <div key={s.deezerId} className="flex h-14 items-center gap-3 rounded-md px-2 transition-colors hover:bg-hover mobile:gap-2 mobile:px-0">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-hover text-faint">
                 <Globe size={16} />
               </div>
@@ -169,7 +169,7 @@ export function PlaylistRecommendations({ id }: { id: number }) {
                 <div className="truncate text-[12.5px] text-muted">{s.artists.join(", ")}</div>
               </div>
               <span className="hidden w-[30%] truncate text-[12px] text-faint lg:block">{s.reason}</span>
-              <span className="tabular w-12 shrink-0 text-right text-[12.5px] text-muted">{s.duration > 0 ? fmtTime(s.duration) : ""}</span>
+              <span className="tabular w-12 shrink-0 text-right text-[12.5px] text-muted mobile:hidden">{s.duration > 0 ? fmtTime(s.duration) : ""}</span>
               <button
                 className={addBtn}
                 disabled={busy === `dz${s.deezerId}`}

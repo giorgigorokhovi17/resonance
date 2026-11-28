@@ -3,7 +3,7 @@ import { create } from "zustand";
 export type View =
   | { kind: "songs" }
   | { kind: "tracks" }
-  | { kind: "playlists" }
+  | { kind: "playlists"; hidden?: true }
   | { kind: "playlist"; id: number }
   | { kind: "review"; id: number }
   | { kind: "folders"; path?: string }
@@ -12,7 +12,7 @@ export type View =
   | { kind: "eq" }
   | { kind: "sources" }
   | { kind: "stats" }
-  | { kind: "settings" }
+  | { kind: "settings"; section?: "sync" | "library" }
   /** Android: the list of everything that isn't a bottom tab. */
   | { kind: "more" };
 

@@ -1,6 +1,6 @@
-import { AudioLines, Check, EllipsisVertical, Trash2, X } from "lucide-react";
+import { AudioLines, Check, Clock3, EllipsisVertical, Trash2, X } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
-import { displayArtist, isHiRes } from "../lib/format";
+import { displayArtist, fmtTime, isHiRes } from "../lib/format";
 import type { Track } from "../lib/types";
 import { liveCoverId } from "../store/library";
 import { useListStyle } from "../store/listStyle";
@@ -9,20 +9,28 @@ import { useUi } from "../store/ui";
 import { Cover } from "./Cover";
 
 /** A file's format and resolution, as a small tag. */
-export function Quality({ t }: { t: Track }) {
+export function Quality({ t, detailed = false }: { t: Track; detailed?: boolean }) {
   const hi = isHiRes(t);
-  const label = t.bitDepth && t.sampleRate ? `${t.bitDepth}/${+(t.sampleRate / 1000).toFixed(1)}` : t.bitrate && t.bitrate >= 32 ? `${t.bitrate}k` : "";
+  const khz = t.sampleRate ? +(t.sampleRate / 1000).toFixed(1) : null;
+  const label = detailed
+    ? [t.bitDepth && `${t.bitDepth}-bit`, khz && `${khz} kHz`, !t.bitDepth && t.bitrate && `${t.bitrate} kbps`].filter(Boolean).join(" / ")
+    : t.bitDepth && khz ? `${t.bitDepth}/${khz}` : t.bitrate && t.bitrate >= 32 ? `${t.bitrate}k` : "";
+  if (detailed && !t.codec && !label) return null;
   return (
     <span className="flex shrink-0 items-center gap-1.5 truncate text-[11.5px] mobile:overflow-visible">
-      <span className={`rounded px-1 py-px text-[10px] font-semibold ring-1 ${hi ? "text-accent ring-accent/40" : "text-faint ring-line"}`}>
-        {t.codec || "?"}
-      </span>
-      <span className="text-muted">{label}</span>
+      {(t.codec || !detailed) && (
+        <span className={`rounded px-1 py-px text-[10px] font-semibold ring-1 ${hi ? "text-accent ring-accent/40" : "text-faint ring-line"}`}>
+          {t.codec || "?"}
+        </span>
+      )}
+      {label && <span className="text-muted">{label}</span>}
     </span>
   );
 }
 
-const COVER = { compact: "h-9 w-9", normal: "h-12 w-12", large: "h-[60px] w-[60px]" };
+const COVER = { compact: 36, normal: 48, large: 60 };
+const TITLE_SIZE = ["text-[15px]", "text-sm", "text-[13px]"];
+const SEARCH_TITLE_SIZE = ["text-sm", "text-[13px]", "text-xs"];
 
 /**
  * A song on a phone: tap plays it; the dots or a long press open its menu. With `selected` set
@@ -31,6 +39,7 @@ const COVER = { compact: "h-9 w-9", normal: "h-12 w-12", large: "h-[60px] w-[60p
 export function TrackRow({
   track,
   subtitle,
+  searchResult,
   dimmed,
   selected,
   onPlay,
@@ -39,6 +48,7 @@ export function TrackRow({
 }: {
   track: Track;
   subtitle?: ReactNode;
+  searchResult?: boolean;
   dimmed?: boolean;
   selected?: boolean;
   onPlay?: () => void;
@@ -48,12 +58,18 @@ export function TrackRow({
   const current = usePlayer((s) => s.status?.track?.path === track.path);
   const playing = usePlayer((s) => s.status?.state === "playing");
   const style = useListStyle();
+  const expanded = style.songDensity === -1;
+  const coverSize = COVER[style.size] - style.songDensity * (expanded ? 12 : 6);
+  const titleSize = expanded ? "text-base" : (searchResult ? SEARCH_TITLE_SIZE : TITLE_SIZE)[style.songDensity];
+  const titleLayout = searchResult ? "leading-snug [overflow-wrap:anywhere]" : expanded ? "line-clamp-2 leading-tight [overflow-wrap:anywhere]" : "truncate";
   const selecting = selected !== undefined;
+  const artist = style.artist ? (subtitle ?? displayArtist(track)) : null;
+  const album = (searchResult || expanded) && track.album;
   return (
     <div
       onClick={onPlay}
       onContextMenu={selecting ? (e) => e.preventDefault() : onMenu}
-      className={`flex h-full items-center gap-3 pl-4 pr-1 transition-colors active:bg-hover ${selected ? "bg-accent/10" : ""} ${dimmed ? "opacity-50" : ""}`}
+      className={`mx-2 flex items-center gap-2.5 rounded-xl pl-2 pr-0.5 transition-colors active:bg-hover ${searchResult ? (style.songDensity > 0 ? "flex-1 py-1.5" : "flex-1 py-2") : "h-full"} ${selected || current ? "bg-accent/10" : ""} ${dimmed ? "opacity-50" : ""}`}
     >
       {selecting && (
         <span className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full ring-2 ${selected ? "bg-accent text-on-accent ring-accent" : "ring-faint"}`}>
@@ -61,20 +77,46 @@ export function TrackRow({
         </span>
       )}
       {style.cover && (
-        <div className="relative shrink-0">
-          <Cover coverId={liveCoverId(track)} className={COVER[style.size]} rounded="rounded-md" iconSize={18} />
+        <div className="relative shrink-0" style={{ width: coverSize, height: coverSize }}>
+          <Cover coverId={liveCoverId(track)} className="size-full" rounded="rounded-lg" iconSize={18} />
           {current && (
-            <span className="absolute inset-0 flex items-center justify-center rounded-md bg-black/50">
+            <span className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/55">
               <AudioLines size={18} className={`text-white ${playing ? "animate-pulse" : ""}`} />
             </span>
           )}
         </div>
       )}
       <div className="min-w-0 flex-1">
-        <div className={`truncate text-[15px] ${style.bold ? "font-bold" : ""} ${current ? "font-semibold text-accent" : ""}`}>{track.title}</div>
-        {style.artist && <div className="truncate text-[13px] text-muted">{subtitle ?? displayArtist(track)}</div>}
+        <div className={`${titleSize} ${titleLayout} ${style.bold ? "font-bold" : ""} ${current ? "font-semibold text-accent" : ""}`}>{track.title}</div>
+        {expanded ? (
+          <>
+            {(artist || album) && (
+              <div className="mt-0.5 truncate text-[13px] leading-tight text-muted">
+                {artist}{artist && album && " · "}{album}
+              </div>
+            )}
+            <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted empty:hidden">
+              {track.duration > 0 && (
+                <span className="flex items-center gap-1 tabular">
+                  <Clock3 size={12} aria-hidden="true" /> {fmtTime(track.duration)}
+                </span>
+              )}
+              <Quality t={track} detailed />
+            </div>
+          </>
+        ) : searchResult ? (
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
+            {(artist || album) && (
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                {artist}{artist && album && " · "}{album}
+              </span>
+            )}
+            {track.duration > 0 && <span className="tabular">{fmtTime(track.duration)}</span>}
+            {style.quality && <Quality t={track} />}
+          </div>
+        ) : style.artist && <div className={`truncate text-muted ${style.songDensity ? "text-xs" : "text-[13px]"}`}>{artist}</div>}
       </div>
-      {style.quality && <Quality t={track} />}
+      {style.quality && !searchResult && !expanded && <Quality t={track} />}
       {trailing}
       {!selecting && (
         <button
@@ -83,7 +125,7 @@ export function TrackRow({
             e.stopPropagation();
             onMenu(e);
           }}
-          className="flex h-11 w-10 shrink-0 items-center justify-center text-muted active:text-fg"
+          className="flex h-11 max-h-full w-11 shrink-0 items-center justify-center text-muted active:text-fg"
         >
           <EllipsisVertical size={19} />
         </button>
@@ -110,7 +152,7 @@ export function SelectionBar({
 }) {
   const all = count === total;
   return (
-    <div className="glass-bar absolute inset-x-0 top-0 z-20 flex h-14 items-center gap-1 px-1 animate-in">
+    <div className="glass-bar relative z-20 flex h-14 shrink-0 items-center gap-1 px-1 animate-in">
       <button aria-label="Stop selecting" onClick={onClose} className="flex h-11 w-11 items-center justify-center">
         <X size={21} />
       </button>

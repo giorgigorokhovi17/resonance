@@ -1,6 +1,7 @@
 import { ArrowUpDown, Check, CheckCheck, Ellipsis, FolderPlus, Music2, Shuffle, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { openMenu, useMenu } from "../components/ContextMenu";
+import { Cover } from "../components/Cover";
 import { EmptyState, PrimaryButton, SecondaryButton } from "../components/EmptyState";
 import { HiddenNote, MinLengthSelect } from "../components/MinLengthSelect";
 import { ScanBanner } from "../components/ScanBanner";
@@ -36,6 +37,44 @@ function loadSort(): SongSort {
 function isTyping(e: KeyboardEvent) {
   const t = e.target as HTMLElement | null;
   return !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+}
+
+function LibraryShuffle({ tracks }: { tracks: Track[] }) {
+  const covers = useMemo(() => {
+    const unique = new Set<string>();
+    for (const track of tracks) {
+      if (track.coverId) unique.add(track.coverId);
+      if (unique.size === 2) break;
+    }
+    return [...unique];
+  }, [tracks]);
+
+  return (
+    <button
+      onClick={() => playShuffled(tracks)}
+      className="mobile-feature-panel relative isolate flex min-h-28 w-full items-end overflow-hidden rounded-3xl p-4 text-left ring-1 ring-line transition-transform active:scale-[0.985] motion-reduce:transition-none"
+    >
+      <div aria-hidden="true" className="library-shuffle-disc pointer-events-none absolute -right-10 -top-22 -z-10 size-61 rounded-full text-accent/20" />
+      {covers.length > 0 && (
+        <div aria-hidden="true" className="pointer-events-none absolute -right-1 bottom-0 top-0 -z-10 w-[47%] max-w-40">
+          {covers[1] && (
+            <div className="absolute -right-1 top-2 size-21 rotate-12 rounded-xl shadow-xl ring-1 ring-white/15">
+              <Cover coverId={covers[1]} className="size-full" rounded="rounded-xl" />
+            </div>
+          )}
+          <div className="absolute right-7 top-4 size-22 -rotate-12 rounded-xl shadow-xl ring-1 ring-white/15">
+            <Cover coverId={covers[0]} className="size-full" rounded="rounded-xl" />
+          </div>
+        </div>
+      )}
+      <span className="relative inline-flex max-w-[58%] items-center gap-2.5 text-[17px] font-bold tracking-tight">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-on-accent">
+          <Shuffle size={18} />
+        </span>
+        Shuffle library
+      </span>
+    </button>
+  );
 }
 
 export function SongsView() {
@@ -131,7 +170,7 @@ export function SongsView() {
         title="Your library is empty"
         body="Add the folders where your music lives. Undertone scans them, reads tags and artwork, and keeps watching for changes."
         action={
-          <PrimaryButton onClick={() => useUi.getState().setView({ kind: "settings" })}>
+          <PrimaryButton onClick={() => useUi.getState().setView(isMobile ? { kind: "settings", section: "library" } : { kind: "settings" })}>
             <FolderPlus size={16} /> Add music folder
           </PrimaryButton>
         }
@@ -155,31 +194,29 @@ export function SongsView() {
                   <HiddenNote count={allCount - tracks.length} />
                 </>
               }
-              actions={
-                <>
-                  <PrimaryButton onClick={() => playShuffled(sorted)}>
-                    <Shuffle size={15} /> Shuffle
-                  </PrimaryButton>
-                  <SecondaryButton
-                    onClick={(e) =>
-                      openMenu(
-                        e,
-                        SORTS.map((s) => ({
-                          label: s.label,
-                          icon: s.value === sort ? <Check size={14} /> : undefined,
-                          onClick: () => setSort(s.value),
-                        })),
-                      )
-                    }
-                  >
-                    <ArrowUpDown size={15} /> {SORTS.find((s) => s.value === sort)?.label}
-                  </SecondaryButton>
-                  <SecondaryButton onClick={select}>
-                    <CheckCheck size={15} /> Select
-                  </SecondaryButton>
-                </>
-              }
             />
+            <div className="space-y-3 px-4 pb-3">
+              {sorted.length > 0 && <LibraryShuffle tracks={sorted} />}
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                <SecondaryButton
+                  onClick={(e) =>
+                    openMenu(
+                      e,
+                      SORTS.map((s) => ({
+                        label: s.label,
+                        icon: s.value === sort ? <Check size={14} /> : undefined,
+                        onClick: () => setSort(s.value),
+                      })),
+                    )
+                  }
+                >
+                  <ArrowUpDown size={15} /> {SORTS.find((s) => s.value === sort)?.label}
+                </SecondaryButton>
+                <SecondaryButton onClick={select}>
+                  <CheckCheck size={15} /> Select
+                </SecondaryButton>
+              </div>
+            </div>
           </>
         )}
       />

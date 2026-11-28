@@ -1,7 +1,10 @@
-import { Cloud, Download, Link2, ListPlus, TvMinimalPlay } from "lucide-react";
-import type { ReactNode } from "react";
+import { ArrowDownToLine, Cloud, Download, Link2, ListPlus, TvMinimalPlay } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { useDownloadsBadge } from "../components/DownloadsPanel";
 import { openLinkImport } from "../components/LinkImportDialog";
 import { ViewHeader } from "../components/ViewHeader";
+import { isMobile } from "../lib/platform";
+import { useUi } from "../store/ui";
 import { SoulseekPanel } from "./SoulseekPanel";
 import { YouTubePanel } from "./YouTubePanel";
 
@@ -10,6 +13,7 @@ import { YouTubePanel } from "./YouTubePanel";
  * (Spotify, YouTube, Apple Music) are matched against files you already have.
  */
 export function SourcesView() {
+  if (isMobile) return <MobileSources />;
   return (
     <div className="h-full overflow-y-auto pb-8">
       <div className="mx-auto max-w-3xl">
@@ -57,6 +61,53 @@ export function SourcesView() {
             body="Import SoundCloud sets and match them to your files."
             planned={["Not planned yet"]}
           />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const MOBILE_SOURCES = [
+  { name: "Soulseek", icon: Download },
+  { name: "Import", icon: Link2 },
+] as const;
+
+function MobileSources() {
+  const [source, setSource] = useState<(typeof MOBILE_SOURCES)[number]["name"]>("Soulseek");
+  const toggleDownloads = useUi((s) => s.toggleDownloads);
+  const active = useDownloadsBadge();
+
+  return (
+    <div className="h-full overflow-y-auto">
+      <div className="mx-auto max-w-2xl pb-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-4 pt-5">
+          <h1 className="mobile-page-title font-display">Sources</h1>
+          <button onClick={toggleDownloads} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-panel px-3 text-sm font-medium ring-1 ring-line active:bg-hover">
+            <ArrowDownToLine size={17} className="text-accent" /> Downloads
+            {active > 0 && <span className="rounded-full bg-accent/15 px-1.5 text-xs text-accent">{active > 99 ? "99+" : active}</span>}
+          </button>
+        </div>
+        <div className="space-y-4 px-4">
+          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-elev p-1 ring-1 ring-line" role="group" aria-label="Music sources">
+            {MOBILE_SOURCES.map(({ name, icon: Icon }) => (
+              <button key={name} aria-pressed={source === name} onClick={() => setSource(name)}
+                className="flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-muted transition-colors aria-pressed:bg-accent aria-pressed:text-on-accent motion-reduce:transition-none">
+                <Icon size={19} />
+                {name}
+              </button>
+            ))}
+          </div>
+          <section key={source} aria-label={source} className="mobile-page-in min-w-0 space-y-4">
+            {source === "Soulseek" && <SoulseekPanel />}
+            {source === "Import" && (
+              <div className="mobile-feature-panel space-y-4 rounded-3xl p-4 ring-1 ring-line">
+                <p className="max-w-xs text-sm leading-relaxed text-muted">Bring in a playlist or album from Spotify, YouTube, or Apple Music.</p>
+                <button onClick={openLinkImport} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-4 font-semibold text-on-accent">
+                  <Link2 size={16} /> Import from link
+                </button>
+              </div>
+            )}
+          </section>
         </div>
       </div>
     </div>

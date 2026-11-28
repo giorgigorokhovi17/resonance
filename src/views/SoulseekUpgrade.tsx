@@ -79,15 +79,15 @@ export function SoulseekUpgrade({ playlistId, entries, onClose }: { playlistId: 
         role="dialog"
         aria-modal="true"
         aria-label="Scan on Soulseek"
-        className="flex max-h-[80vh] w-[760px] max-w-[calc(100vw-32px)] flex-col rounded-xl bg-panel text-fg shadow-2xl ring-1 ring-line"
+        className="flex max-h-[80vh] w-[760px] max-w-[calc(100vw-32px)] flex-col rounded-xl bg-panel text-fg shadow-2xl ring-1 ring-line mobile:max-h-[calc(100%-24px)] mobile:rounded-2xl"
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key === "Escape") onClose();
           e.stopPropagation();
         }}
       >
-        <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-4">
-          <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-4 mobile:px-4 mobile:py-2">
+          <div className="min-w-0 flex-1 mobile:basis-full">
             <h2 className="text-[15px] font-semibold">Scan on Soulseek</h2>
             <div className="text-[12.5px] text-muted">
               {songs.length} song{songs.length === 1 ? "" : "s"} came from YouTube (AAC ~128). Looking for the same song as FLAC, otherwise MP3 at 320 kbps.
@@ -99,7 +99,7 @@ export function SoulseekUpgrade({ playlistId, entries, onClose }: { playlistId: 
                 onClose();
                 setView({ kind: "sources" });
               }}
-              className="rounded-full px-3 py-1.5 text-[12.5px] font-medium ring-1 ring-line hover:bg-hover"
+              className="rounded-full px-3 py-1.5 text-[12.5px] font-medium ring-1 ring-line hover:bg-hover mobile:min-h-11"
             >
               Sign in to Soulseek
             </button>
@@ -109,27 +109,27 @@ export function SoulseekUpgrade({ playlistId, entries, onClose }: { playlistId: 
                 <Loader2 size={14} className="animate-spin" />
                 Searching {Math.min(run.done + 1, run.total)} of {run.total}
               </span>
-              <button onClick={() => api.stopFind(playlistId).catch(toastErr)} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium ring-1 ring-line hover:bg-hover">
+              <button onClick={() => api.stopFind(playlistId).catch(toastErr)} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium ring-1 ring-line hover:bg-hover mobile:min-h-11">
                 <Square size={12} /> Stop
               </button>
             </>
           ) : (
             songs.length > 0 && (
-              <button onClick={scan} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium ring-1 ring-line hover:bg-hover">
+              <button onClick={scan} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium ring-1 ring-line hover:bg-hover mobile:min-h-11">
                 <RotateCw size={13} /> Scan again
               </button>
             )
           )}
           {selected.length > 0 && (
-            <button onClick={(e) => download(e.currentTarget)} className="accent-gradient text-on-accent inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[12.5px] font-semibold">
+            <button onClick={(e) => download(e.currentTarget)} className="accent-gradient text-on-accent inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[12.5px] font-semibold mobile:min-h-11">
               <Download size={14} /> Download {selected.length}
             </button>
           )}
-          <button autoFocus aria-label="Close" onClick={onClose} className="rounded p-1 text-faint hover:text-fg">
+          <button autoFocus aria-label="Close" onClick={onClose} className="rounded p-1 text-faint hover:text-fg mobile:ml-auto mobile:grid mobile:h-11 mobile:w-11 mobile:place-items-center">
             <X size={16} />
           </button>
         </div>
-        <ul className="min-h-[120px] divide-y divide-line overflow-y-auto">
+        <ul className="min-h-[120px] divide-y divide-line overflow-y-auto mobile:min-h-0">
           {songs.length === 0 && <li className="px-5 py-6 text-[12.5px] text-faint">No song in this playlist came from YouTube any more.</li>}
           {songs.map((t) => {
             const k = keyOf(t.path);
@@ -138,7 +138,7 @@ export function SoulseekUpgrade({ playlistId, entries, onClose }: { playlistId: 
             const f = chosen(k);
             const files = filesOf(k);
             return (
-              <li key={t.path} className="flex items-start gap-3 px-5 py-2.5">
+              <li key={t.path} className="flex items-start gap-3 px-5 py-2.5 mobile:grid mobile:grid-cols-[auto_minmax(0,1fr)] mobile:px-4">
                 <input
                   type="checkbox"
                   aria-label={`Download ${t.title}`}
@@ -176,15 +176,15 @@ export function SoulseekUpgrade({ playlistId, entries, onClose }: { playlistId: 
                             disabled={!!job}
                             title={on ? "Click again to choose none" : file.path}
                             onClick={() => setPick((p) => ({ ...p, [k]: on ? "" : file.path }))}
-                            className={`flex w-full min-w-0 items-center gap-2 rounded-md px-1.5 py-0.5 text-left text-[11.5px] transition-colors hover:bg-hover disabled:cursor-default ${on ? "text-fg" : "text-muted"}`}
+                            className={`flex w-full min-w-0 items-center gap-2 rounded-md px-1.5 py-0.5 text-left text-[11.5px] transition-colors hover:bg-hover disabled:cursor-default mobile:flex-wrap mobile:bg-hover mobile:p-2 ${on ? "text-fg" : "text-muted"}`}
                           >
                             <span className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full ring-1 ${on ? "bg-accent ring-accent" : "ring-faint"}`}>
                               {on && <span className="h-1.5 w-1.5 rounded-full bg-bg" />}
                             </span>
                             <FormatBadge f={file} />
-                            <span className="min-w-0 truncate">{file.name}</span>
+                            <span className="min-w-0 truncate mobile:order-first mobile:basis-full mobile:whitespace-normal mobile:[overflow-wrap:anywhere]">{file.name}</span>
                             {i === 0 && <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-[10.5px] font-semibold text-accent ring-1 ring-accent/30">Recommended</span>}
-                            <span className="ml-auto shrink-0 pl-2 text-faint">
+                            <span className="ml-auto shrink-0 pl-2 text-faint mobile:ml-0 mobile:basis-full mobile:pl-0 mobile:text-muted mobile:[overflow-wrap:anywhere]">
                               {mb(file.size)} · {file.username} · {file.why}
                             </span>
                           </button>
@@ -193,7 +193,7 @@ export function SoulseekUpgrade({ playlistId, entries, onClose }: { playlistId: 
                     </div>
                   )}
                 </div>
-                {job && <JobStatus job={job} />}
+                {job && <div className="contents mobile:col-start-2 mobile:block"><JobStatus job={job} /></div>}
               </li>
             );
           })}
