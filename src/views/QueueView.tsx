@@ -69,7 +69,7 @@ export function QueuePanel() {
   if (!open) return null;
   return (
     <aside
-      className="absolute bottom-0 right-0 top-0 z-30 flex w-[380px] flex-col border-l border-line bg-elev/95 shadow-2xl backdrop-blur-xl animate-in mobile:fixed mobile:inset-0 mobile:z-50 mobile:w-auto mobile:border-0 mobile:bg-bg"
+      className="mobile-sheet absolute bottom-0 right-0 top-0 z-30 flex w-[380px] flex-col border-l border-line bg-elev/95 shadow-2xl backdrop-blur-xl animate-in mobile:fixed mobile:inset-0 mobile:z-50 mobile:w-auto mobile:border-0 mobile:bg-bg"
       aria-label="Queue"
     >
       <div className="flex items-center justify-between px-4 pb-2 pt-4">

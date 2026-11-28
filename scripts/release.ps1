@@ -1,4 +1,4 @@
-# Builds a signed release and the latest.json update feed.
+# Builds a signed Windows release and update feed, or a signed Android APK with -Android.
 #
 #   1. Bump "version" in src-tauri/tauri.conf.json (and package.json / Cargo.toml to match).
 #   2. powershell -ExecutionPolicy Bypass -File scripts/release.ps1 -Notes "What's new"
@@ -8,12 +8,39 @@
 # Never share or commit it; without it you can't publish updates that existing installs accept.
 param(
     [string]$Notes = "",
-    [string]$KeyPath = "$env:USERPROFILE\.tauri\resonance-updater.key"
+    [string]$KeyPath = "$env:USERPROFILE\.tauri\resonance-updater.key",
+    [switch]$Android
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
 $conf = Get-Content "$root\src-tauri\tauri.conf.json" -Raw | ConvertFrom-Json
 $version = $conf.version
+
+if ($Android) {
+    . "$PSScriptRoot\android-env.ps1"
+    $buildTools = Get-ChildItem "$sdk\build-tools" -Directory |
+        Where-Object { Test-Path "$($_.FullName)\apksigner.bat" } |
+        Sort-Object { [version]($_.Name -split '-')[0] } -Descending |
+        Select-Object -First 1
+    if (-not $buildTools) { throw "Install Android SDK Build-Tools to verify the APK signature." }
+
+    Push-Location $root
+    try {
+        corepack pnpm tauri android build --target aarch64 --apk --ci
+        if ($LASTEXITCODE) { throw "Android build failed" }
+    } finally { Pop-Location }
+
+    $output = "$root\src-tauri\gen\android\app\build\outputs\apk\universal\release"
+    $apk = "$output\app-universal-release.apk"
+    if (-not (Test-Path $apk)) { throw "Signed APK missing. Configure the Android release keystore in Gradle." }
+    & "$($buildTools.FullName)\apksigner.bat" verify --verbose --print-certs $apk
+    if ($LASTEXITCODE) { throw "Android APK signature verification failed" }
+    $asset = "$output\Undertone_${version}_arm64.apk"
+    Copy-Item -LiteralPath $apk -Destination $asset
+    Write-Host "Signed Android release APK: $asset" -ForegroundColor Green
+    return
+}
+
 $endpoint = $conf.plugins.updater.endpoints[0]
 if ($endpoint -notmatch "github\.com/([^/]+)/([^/]+)/releases") { throw "Set plugins.updater.endpoints in tauri.conf.json to your GitHub repo first." }
 if ($Matches[1] -eq "YOUR_GITHUB_USERNAME") { throw "Replace YOUR_GITHUB_USERNAME in tauri.conf.json (plugins.updater.endpoints) with your GitHub user name." }

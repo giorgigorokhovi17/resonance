@@ -129,11 +129,13 @@ class MainActivity : TauriActivity() {
     )
     super.onCreate(savedInstanceState)
     window.decorView.setBackgroundColor(Color.parseColor("#07080b"))
-    // Android 15 draws apps under the status and navigation bars; keep the page clear of them.
+    // Give the WebView room for the system bars and resize it above the keyboard.
     val content = findViewById<View>(android.R.id.content)
     ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
-      val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-      view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+      val padding = insets.getInsets(
+        WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime()
+      )
+      view.setPadding(padding.left, padding.top, padding.right, padding.bottom)
       WindowInsetsCompat.CONSUMED
     }
     NativeBridge.activity = WeakReference(this)

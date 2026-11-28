@@ -6,7 +6,7 @@ import { Section, Segmented, Toggle } from "../SettingsView";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4">
+    <div className="flex items-center justify-between gap-2">
       <span className="text-[13.5px]">{label}</span>
       {children}
     </div>

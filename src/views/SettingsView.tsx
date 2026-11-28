@@ -1,5 +1,5 @@
 import { Check, RefreshCw, Speaker } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../lib/api";
 import { isMobile } from "../lib/platform";
 import type { DeviceInfo, OutputMode, Settings } from "../lib/types";
@@ -27,8 +27,8 @@ export function showSettingsTab(t: Tab) {
 
 export function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
-    <section className="rounded-xl bg-panel p-5 ring-1 ring-line mobile:p-4">
-      <h2 className="text-[15px] font-semibold">{title}</h2>
+    <section className="min-w-0 rounded-xl bg-panel p-5 ring-1 ring-line mobile:rounded-2xl mobile:p-4">
+      <h2 className="text-[15px] font-semibold mobile:text-[17px]">{title}</h2>
       {description && <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{description}</p>}
       <div className="mt-4">{children}</div>
     </section>
@@ -45,13 +45,14 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="inline-flex rounded-lg bg-bg p-1 ring-1 ring-line">
+    <div className="inline-flex max-w-full flex-wrap rounded-lg bg-bg p-1 ring-1 ring-line" role="group">
       {options.map((o) => (
         <button
           key={o.value}
           title={o.hint}
+          aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`rounded-md px-3.5 py-1.5 text-[12.5px] font-medium transition-colors ${
+          className={`rounded-md px-3.5 py-1.5 text-[12.5px] font-medium transition-colors mobile:min-h-10 mobile:flex-1 ${
             value === o.value ? "bg-panel text-fg shadow ring-1 ring-line" : "text-muted hover:text-fg"
           }`}
         >
@@ -65,26 +66,28 @@ export function Segmented<T extends string>({
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button
+      type="button"
       role="switch"
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${checked ? "bg-accent" : "bg-fg/20"}`}
+      className={`relative h-5 w-9 shrink-0 rounded-full transition-colors mobile:h-7 mobile:w-12 ${checked ? "bg-accent" : "bg-fg/20"}`}
     >
       <span
-        className={`absolute left-0 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-[18px]" : "translate-x-0.5"}`}
+        className={`absolute left-0 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform mobile:top-1 mobile:h-5 mobile:w-5 ${checked ? "translate-x-[18px] mobile:translate-x-6" : "translate-x-0.5 mobile:translate-x-1"}`}
       />
     </button>
   );
 }
 
-export function SettingsView() {
+export function SettingsView({ section }: { section?: "sync" | "library" }) {
   const settings = usePlayer((s) => s.settings);
   const setSettings = usePlayer((s) => s.setSettings);
   const hasSource = usePlayer((s) => !!s.status?.source);
   const [devices, setDevices] = useState<DeviceInfo[]>([]);
   const [loadingDevices, setLoadingDevices] = useState(false);
-  const [tab, setTabState] = useState<Tab>(lastTab);
+  const [tab, setTabState] = useState<Tab>(section ? "general" : lastTab);
+  const destination = useRef<HTMLDivElement>(null);
   const setTab = (t: Tab) => {
     lastTab = t;
     setTabState(t);
@@ -102,8 +105,11 @@ export function SettingsView() {
   };
 
   useEffect(() => {
-    refreshDevices();
+    if (!isMobile) refreshDevices();
   }, []);
+  useLayoutEffect(() => {
+    if (section && settings && tab === "general") destination.current?.scrollIntoView({ block: "start" });
+  }, [section, !!settings, tab]);
 
   if (!settings) return null;
 
@@ -117,7 +123,7 @@ export function SettingsView() {
   return (
     <div className="mx-auto max-w-3xl space-y-5 px-8 py-6 animate-in mobile:space-y-3 mobile:px-3 mobile:pt-2">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-[28px] font-semibold">Settings</h1>
+        <h1 className="font-display text-[28px] font-semibold mobile:mobile-page-title">Settings</h1>
         <Segmented<Tab>
           value={tab}
           onChange={setTab}
@@ -191,7 +197,7 @@ export function SettingsView() {
 
           <Section
             title="ReplayGain"
-            description="Normalizes loudness using ReplayGain tags. Gain is limited by the stored peak so it never clips. Turning it on means the output is no longer bit-perfect."
+            description={isMobile ? "Use ReplayGain tags to keep volume more consistent between songs or albums." : "Normalizes loudness using ReplayGain tags. Gain is limited by the stored peak so it never clips. Turning it on means the output is no longer bit-perfect."}
           >
             <div className="flex flex-wrap items-center gap-6">
               <Segmented
@@ -223,7 +229,7 @@ export function SettingsView() {
             </div>
           </Section>
 
-          {isMobile && <PcSyncSection settings={settings} />}
+          {isMobile && <div ref={section === "sync" ? destination : undefined}><PcSyncSection settings={settings} /></div>}
 
           {!isMobile && (
             <>
@@ -235,7 +241,7 @@ export function SettingsView() {
 
           <Section
             title="Crossfade"
-            description="Fades each song into the next. Songs from the same album still play gaplessly, with no fade. While the songs overlap, the output isn't bit-perfect."
+            description={isMobile ? "Blend the end of one song into the next. Songs from the same album play without a fade." : "Fades each song into the next. Songs from the same album still play gaplessly, with no fade. While the songs overlap, the output isn't bit-perfect."}
           >
             <label className="flex items-center gap-3 text-[12.5px] text-muted">
               <input
@@ -253,7 +259,7 @@ export function SettingsView() {
             </label>
           </Section>
 
-          <LibraryFoldersSection />
+          <div ref={section === "library" ? destination : undefined}><LibraryFoldersSection /></div>
 
           {!isMobile && <RecentlyDeletedSection />}
 

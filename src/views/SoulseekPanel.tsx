@@ -10,9 +10,9 @@ import { usePlayer } from "../store/player";
 import { useSoulseek } from "../store/soulseek";
 import { Toggle } from "./SettingsView";
 
-const btn = "rounded-full px-4 py-1.5 text-[12.5px] font-medium text-muted ring-1 ring-line hover:bg-hover disabled:opacity-50";
-const primary = "accent-gradient rounded-full px-4 py-1.5 text-[12.5px] font-semibold text-on-accent disabled:opacity-50";
-const input = "rounded-lg bg-bg px-3 py-2 text-[13px] outline-none ring-1 ring-line placeholder:text-faint focus:ring-accent";
+const btn = "rounded-full px-4 py-1.5 text-[12.5px] font-medium text-muted ring-1 ring-line hover:bg-hover disabled:opacity-50 mobile:min-h-11";
+const primary = "accent-gradient rounded-full px-4 py-1.5 text-[12.5px] font-semibold text-on-accent disabled:opacity-50 mobile:min-h-11";
+const input = "min-w-0 rounded-lg bg-bg px-3 py-2 text-[13px] outline-none ring-1 ring-line placeholder:text-faint focus:ring-accent mobile:min-h-12";
 
 export function fmtBytes(n: number): string {
   if (n < 1024) return `${n} B`;
@@ -49,7 +49,7 @@ export function SoulseekPanel() {
     <div className="space-y-4">
       {saved ? <Reconnect onOther={() => setOtherAccount(true)} /> : <SignIn />}
       {/* YouTube downloads share the queue, so it shows while signed out too. */}
-      {jobs.length > 0 && <Queue jobs={jobs} />}
+      {!isMobile && jobs.length > 0 && <Queue jobs={jobs} />}
     </div>
   );
 }
@@ -104,8 +104,8 @@ function SignIn() {
   return (
     <form onSubmit={submit} className="space-y-3">
       <div className="grid gap-2 sm:grid-cols-2">
-        <input className={input} placeholder="Soulseek username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} disabled={connecting} />
-        <input className={input} placeholder="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={connecting} />
+        <input className={input} aria-label="Soulseek username" placeholder="Soulseek username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} disabled={connecting} />
+        <input className={input} aria-label="Soulseek password" placeholder="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={connecting} />
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-[12.5px] text-muted">
@@ -133,37 +133,41 @@ function SignedIn() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (query.trim()) startSearch(query.trim());
+    const term = query.trim();
+    if (term.length < 3) return;
+    if (isMobile) e.currentTarget.querySelector("input")?.blur();
+    startSearch(term);
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 mobile:space-y-3">
       <div className="flex items-center gap-2 text-[12.5px] text-muted">
-        <span className="h-2 w-2 rounded-full bg-ok" />
-        Signed in as <span className="font-medium text-fg">{status.username}</span>
-        <button className="ml-auto flex items-center gap-1.5 text-faint hover:text-fg" onClick={() => api.slskSignOut(false)}>
+        <span className="h-2 w-2 shrink-0 rounded-full bg-ok" />
+        <span className="min-w-0 flex-1 truncate">Signed in as <span className="font-medium text-fg">{status.username}</span></span>
+        <button className="ml-auto flex shrink-0 items-center gap-1.5 text-muted hover:text-fg mobile:min-h-11 mobile:px-2" onClick={() => api.slskSignOut(false)}>
           <LogOut size={14} /> Sign out
         </button>
       </div>
 
       <form onSubmit={submit} className="flex gap-2">
-        <div className="flex flex-1 items-center gap-2 rounded-lg bg-bg px-3 ring-1 ring-line focus-within:ring-accent">
-          <Search size={15} className="text-faint" />
+        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg bg-bg px-3 ring-1 ring-line focus-within:ring-accent mobile:min-h-12 mobile:rounded-xl mobile:bg-panel">
+          <Search size={15} className="shrink-0 text-faint" />
           <input
             className="min-w-0 flex-1 bg-transparent py-2 text-[13px] outline-none placeholder:text-faint"
-            placeholder="Search Soulseek: artist, album or track"
+            placeholder={isMobile ? "Artist, album or song" : "Search Soulseek: artist, album or track"}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             aria-label="Search Soulseek"
+            enterKeyHint="search"
           />
         </div>
-        <button type="submit" className={primary} disabled={query.trim().length < 3}>
+        <button type="submit" className={`${primary} shrink-0`} disabled={query.trim().length < 3}>
           Search
         </button>
       </form>
 
       <FolderSettings />
-      {jobs.length > 0 && <Queue jobs={jobs} />}
+      {!isMobile && jobs.length > 0 && <Queue jobs={jobs} />}
       {search && <Results />}
     </div>
   );
@@ -175,34 +179,40 @@ function FolderSettings() {
   const toast = usePlayer((s) => s.pushToast);
 
   useEffect(() => {
-    api.slskSettings().then(setView);
-  }, []);
+    api.slskSettings().then(setView).catch((e) => toast("error", String(e)));
+  }, [toast]);
   if (!view) return null;
 
   const save = async (patch: Partial<SlskSettingsView>) => {
     const next = { ...view, ...patch };
-    setView(
-      await api.slskUpdateSettings({
-        downloadFolder: next.downloadFolder,
-        listen: next.listen,
-        listenPort: next.listenPort,
-        wifiOnly: next.wifiOnly,
-      }),
-    );
+    try {
+      setView(
+        await api.slskUpdateSettings({
+          downloadFolder: next.downloadFolder,
+          listen: next.listen,
+          listenPort: next.listenPort,
+          wifiOnly: next.wifiOnly,
+        }),
+      );
+    } catch (e) {
+      toast("error", String(e));
+    }
   };
   const pick = async () => {
     const picked = await open({ directory: true, title: "Download folder" });
-    if (typeof picked === "string") save({ downloadFolder: picked }).catch((e) => toast("error", String(e)));
+    if (typeof picked === "string") await save({ downloadFolder: picked });
   };
 
   return (
     <div className="rounded-lg bg-bg px-3 py-2.5 text-[12.5px] ring-1 ring-line">
       <div className="flex items-center gap-2">
         <FolderOpen size={15} className="shrink-0 text-accent" />
-        <span className="text-muted">Downloads go to</span>
-        <span className="min-w-0 flex-1 truncate" title={view.effectiveFolder ?? ""}>
-          {view.effectiveFolder ?? "No folder yet: choose one, or add a library folder in Settings"}
-        </span>
+        <div className="flex min-w-0 flex-1 gap-2 mobile:flex-col mobile:gap-0.5">
+          <span className="shrink-0 text-muted">Downloads go to</span>
+          <span className="truncate" title={view.effectiveFolder ?? ""}>
+            {view.effectiveFolder ?? "Add a library folder in Settings"}
+          </span>
+        </div>
         {!isMobile && (
           <button className="shrink-0 text-faint hover:text-fg" onClick={pick}>
             Change
@@ -213,7 +223,7 @@ function FolderSettings() {
             Use default
           </button>
         )}
-        <button className="shrink-0 text-faint hover:text-fg" onClick={() => setMore(!more)}>
+        <button className="shrink-0 text-muted hover:text-fg mobile:min-h-11 mobile:px-1" aria-expanded={more} onClick={() => setMore(!more)}>
           {more ? "Less" : "Connection"}
         </button>
       </div>
@@ -336,14 +346,14 @@ function Results() {
 
   return (
     <div>
-      <div className="mb-1.5 flex items-center gap-2 text-[12px] text-faint">
-        {!search.done && <Loader2 size={13} className="animate-spin" />}
-        <span>
-          {search.fileCount.toLocaleString()} audio files from {search.users.length.toLocaleString()} users for “{search.query}”
+      <div className="mb-1.5 flex items-center gap-2 text-[12px] text-muted mobile:mb-3 mobile:text-sm">
+        {!search.done && <Loader2 size={13} className="shrink-0 animate-spin text-accent" />}
+        <span className="min-w-0 [overflow-wrap:anywhere]">
+          {search.fileCount.toLocaleString()} audio {search.fileCount === 1 ? "file" : "files"} from {search.users.length.toLocaleString()} {search.users.length === 1 ? "user" : "users"} for “{search.query}”
           {!search.done && " · searching"}
         </span>
         {!search.done && (
-          <button className="ml-auto flex items-center gap-1 hover:text-fg" onClick={() => api.slskStopSearch()}>
+          <button className="ml-auto flex shrink-0 items-center gap-1 hover:text-fg mobile:min-h-11 mobile:px-2" onClick={() => api.slskStopSearch()}>
             <Square size={11} /> Stop
           </button>
         )}
@@ -365,11 +375,11 @@ function Results() {
 
 function UserResults({ user }: { user: SlskUser }) {
   return (
-    <div className="overflow-hidden rounded-lg ring-1 ring-line">
-      <div className="flex items-center gap-2 bg-bg px-3 py-2 text-[12.5px]">
-        <span className="font-semibold">{user.username}</span>
-        <span className={user.freeSlots ? "text-ok" : "text-warn"}>{user.freeSlots ? "Free slot" : "Queue"}</span>
-        {user.speed > 0 && <span className="text-faint">{fmtBytes(user.speed)}/s</span>}
+    <div className="min-w-0 overflow-hidden rounded-lg ring-1 ring-line mobile:rounded-2xl mobile:bg-panel">
+      <div className="flex items-center gap-2 bg-bg px-3 py-2 text-[12.5px] mobile:bg-hover mobile:py-3">
+        <span className="min-w-0 truncate font-semibold">{user.username}</span>
+        <span className={`shrink-0 ${user.freeSlots ? "text-ok" : "text-warn"}`}>{user.freeSlots ? "Free slot" : "Queue"}</span>
+        {user.speed > 0 && <span className="shrink-0 text-muted">{fmtBytes(user.speed)}/s</span>}
       </div>
       {user.folders.map((f) => (
         <FolderResults key={f.path} user={user} folder={f} />
@@ -396,28 +406,47 @@ function FolderResults({ user, folder }: { user: SlskUser; folder: SlskFolder })
     <div className="border-t border-line">
       <div className="flex items-center gap-2 px-3 pb-1 pt-2 text-[12px]">
         <FolderOpen size={13} className="shrink-0 text-faint" />
-        <span className="min-w-0 flex-1 truncate text-muted" title={folder.path}>
+        <span className="min-w-0 flex-1 truncate text-muted mobile:whitespace-normal mobile:[overflow-wrap:anywhere]" title={folder.path}>
           {shortFolder(folder.path)}
         </span>
         {folder.files.length > 1 && (
-          <button className="flex shrink-0 items-center gap-1 text-faint hover:text-accent" onClick={(e) => get(folder.files, e.currentTarget)}>
-            <Download size={13} /> All {folder.files.length} · {fmtBytes(total)}
+          <button className="flex shrink-0 items-center gap-1 text-muted hover:text-accent mobile:min-h-11 mobile:text-accent" onClick={(e) => get(folder.files, e.currentTarget)}
+            aria-label={`Download all ${folder.files.length} files, ${fmtBytes(total)}`}>
+            <Download size={13} /> All {folder.files.length}<span className="mobile:hidden">· {fmtBytes(total)}</span>
           </button>
         )}
       </div>
       {folder.files.map((f) => (
-        <div key={f.path} className="group flex items-center gap-3 px-3 py-1 text-[12.5px] hover:bg-hover">
-          <span className="min-w-0 flex-1 truncate" title={f.name}>
-            {f.name}
-          </span>
-          <span className="w-10 shrink-0 text-[11px] font-semibold text-muted">{f.format}</span>
-          <span className="w-28 shrink-0 text-right text-faint">{quality(f)}</span>
-          <span className="w-12 shrink-0 text-right tabular-nums text-faint">{f.length ? fmtTime(f.length) : ""}</span>
-          <span className="w-16 shrink-0 text-right tabular-nums text-faint">{fmtBytes(f.size)}</span>
-          <button aria-label={`Download ${f.name}`} title="Download" className="shrink-0 text-faint hover:text-accent" onClick={(e) => get([f], e.currentTarget)}>
-            <Download size={14} />
-          </button>
-        </div>
+        isMobile ? (
+          <div key={f.path} className="border-t border-line px-3 pb-1.5 pt-2.5">
+            <div className="text-sm font-medium leading-snug [overflow-wrap:anywhere]">{f.name}</div>
+            <div className="mt-1 flex items-center justify-between gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                <span className="rounded bg-accent/12 px-1.5 py-0.5 font-semibold text-accent">{f.format}</span>
+                {quality(f) && <span>{quality(f)}</span>}
+                {f.length ? <span className="tabular">{fmtTime(f.length)}</span> : null}
+                <span className="tabular">{fmtBytes(f.size)}</span>
+              </div>
+              <button aria-label={`Download ${f.name}`} className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-accent/15 px-2.5 text-xs font-semibold text-accent active:bg-accent/25"
+                onClick={(e) => get([f], e.currentTarget)}>
+                <Download size={15} /> Download
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div key={f.path} className="group flex items-center gap-3 px-3 py-1 text-[12.5px] hover:bg-hover">
+            <span className="min-w-0 flex-1 truncate" title={f.name}>
+              {f.name}
+            </span>
+            <span className="w-10 shrink-0 text-[11px] font-semibold text-muted">{f.format}</span>
+            <span className="w-28 shrink-0 text-right text-faint">{quality(f)}</span>
+            <span className="w-12 shrink-0 text-right tabular-nums text-faint">{f.length ? fmtTime(f.length) : ""}</span>
+            <span className="w-16 shrink-0 text-right tabular-nums text-faint">{fmtBytes(f.size)}</span>
+            <button aria-label={`Download ${f.name}`} title="Download" className="shrink-0 text-faint hover:text-accent" onClick={(e) => get([f], e.currentTarget)}>
+              <Download size={14} />
+            </button>
+          </div>
+        )
       ))}
     </div>
   );

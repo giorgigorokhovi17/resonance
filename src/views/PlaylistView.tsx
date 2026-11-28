@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { openMenu, SEP, type MenuItem } from "../components/ContextMenu";
 import { Cover } from "../components/Cover";
 import { confirmDialog } from "../components/Dialog";
-import { EmptyState } from "../components/EmptyState";
+import { EmptyState, SecondaryButton } from "../components/EmptyState";
 import { LyricsPanel } from "../components/LyricsPanel";
 import { HiddenNote, MinLengthSelect } from "../components/MinLengthSelect";
 import { PlaylistCover } from "../components/PlaylistCover";
@@ -91,8 +91,8 @@ export function playlistItemMenu(p: Playlist): MenuItem[] {
     ...(up ? [{ label: "Move up", icon: <ArrowUp size={14} />, onClick: () => movePlaylist(at, all.indexOf(up)) }] : []),
     ...(down ? [{ label: "Move down", icon: <ArrowDown size={14} />, onClick: () => movePlaylist(at, all.indexOf(down)) }] : []),
     p.hidden
-      ? { label: "Show in sidebar", icon: <Eye size={14} />, onClick: () => setHidden(p, false) }
-      : { label: "Hide from sidebar", icon: <EyeOff size={14} />, onClick: () => setHidden(p, true) },
+      ? { label: isMobile ? "Unhide playlist" : "Show in sidebar", icon: <Eye size={14} />, onClick: () => setHidden(p, false) }
+      : { label: isMobile ? "Hide playlist" : "Hide from sidebar", icon: <EyeOff size={14} />, onClick: () => setHidden(p, true) },
     { label: "Export playlist…", icon: <FileOutput size={14} />, onClick: () => exportPlaylist(p) },
     ...(p.source
       ? [
@@ -327,7 +327,7 @@ export function PlaylistView({ id }: { id: number }) {
   const mobileHeader = (
     <div className="px-4 pb-3">
       <div className="flex justify-center pb-4">{cover("aspect-square w-[58vw] max-w-[260px]")}</div>
-      <h1 onClick={() => openPlaylistEditor(playlist)} className="line-clamp-2 font-display text-[24px] font-bold leading-tight">
+      <h1 className="line-clamp-2 font-display text-[30px] font-bold leading-tight tracking-tight [overflow-wrap:anywhere]">
         {playlist.name}
       </h1>
       {playlist.description && <p className="mt-1 line-clamp-2 text-[13.5px] text-fg/70">{playlist.description}</p>}
@@ -340,7 +340,7 @@ export function PlaylistView({ id }: { id: number }) {
       {notOwned + toReview > 0 && (
         <button
           onClick={() => useUi.getState().setView({ kind: "review", id })}
-          className="accent-gradient text-on-accent mt-3 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold"
+          className="accent-gradient text-on-accent mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold"
         >
           <Download size={15} /> Get {notOwned + toReview} missing song{notOwned + toReview === 1 ? "" : "s"}
         </button>
@@ -372,6 +372,11 @@ export function PlaylistView({ id }: { id: number }) {
           {isPlayingThis && playing ? <Pause size={24} fill="currentColor" strokeWidth={0} /> : <Play size={24} fill="currentColor" strokeWidth={0} className="translate-x-0.5" />}
         </button>
       </div>
+      {fromYoutube.length > 0 && (
+        <SecondaryButton onClick={() => setScanning(true)}>
+          <Search size={15} /> Scan on Soulseek
+        </SecondaryButton>
+      )}
     </div>
   );
 
@@ -451,7 +456,7 @@ export function PlaylistView({ id }: { id: number }) {
               onMenu={menu}
               trailing={
                 reordering && !picked ? (
-                  <span data-drag-handle className="flex h-11 w-7 shrink-0 touch-none items-center justify-center text-muted" onClick={(e) => e.stopPropagation()}>
+                  <span data-drag-handle className="flex h-11 max-h-full w-7 shrink-0 touch-none items-center justify-center text-muted" onClick={(e) => e.stopPropagation()}>
                     <GripVertical size={18} />
                   </span>
                 ) : undefined
@@ -527,13 +532,14 @@ export function PlaylistView({ id }: { id: number }) {
         <div className="h-full overflow-y-auto">
           {mobileHeader}
           {emptyNote}
+          {scan}
         </div>
       );
     }
     const chosen = [...(picked ?? [])].sort((a, b) => a - b);
     const chosenTracks = chosen.map((i) => detail.entries[i]).filter((e) => !e.missing).map((e) => e.track);
     return (
-      <div className="relative h-full">
+      <div className="relative flex h-full flex-col">
         {picked && (
           <SelectionBar
             count={picked.size}
@@ -557,7 +563,8 @@ export function PlaylistView({ id }: { id: number }) {
             }
           />
         )}
-        {list}
+        <div className="min-h-0 flex-1">{list}</div>
+        {scan}
       </div>
     );
   }

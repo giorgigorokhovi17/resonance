@@ -36,24 +36,24 @@ export function DownloadsPanel() {
 
   return (
     <aside
-      className="absolute bottom-0 right-0 top-0 z-30 flex w-[420px] flex-col border-l border-line bg-elev/95 shadow-2xl backdrop-blur-xl animate-in mobile:fixed mobile:inset-0 mobile:z-50 mobile:w-auto mobile:border-0 mobile:bg-bg"
+      className="mobile-sheet absolute bottom-0 right-0 top-0 z-30 flex w-[420px] flex-col border-l border-line bg-elev/95 shadow-2xl backdrop-blur-xl animate-in mobile:fixed mobile:inset-0 mobile:z-50 mobile:w-auto mobile:border-0 mobile:bg-bg"
       aria-label="Downloads"
     >
-      <div className="flex items-center justify-between px-4 pb-2 pt-4">
-        <div>
-          <h2 className="text-[15px] font-semibold">Downloads</h2>
+      <div className="flex shrink-0 items-center justify-between gap-2 px-4 pb-2 pt-4 mobile:flex-wrap">
+        <div className="min-w-0">
+          <h2 className="text-[15px] font-semibold mobile:text-2xl mobile:font-bold">Downloads</h2>
           <div className="text-[11.5px] text-faint">
             {jobs.length} file{jobs.length === 1 ? "" : "s"}
             {totalSpeed > 0 && ` · ${mb(totalSpeed)}/s`}
             {searching.length > 0 && ` · searching ${searching.length} song${searching.length === 1 ? "" : "s"}`}
           </div>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="ml-auto flex items-center gap-1">
           {finished > 0 && (
             <button
               onClick={() => api.slskClearFinished().catch(toastErr)}
               title="Remove finished, failed and cancelled downloads from the list"
-              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] text-muted ring-1 ring-line hover:bg-hover hover:text-fg"
+              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] text-muted ring-1 ring-line hover:bg-hover hover:text-fg mobile:min-h-11"
             >
               <Trash2 size={12} /> Clear finished
             </button>
@@ -73,12 +73,15 @@ export function DownloadsPanel() {
               return (
                 <div key={pid} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[12.5px] hover:bg-hover">
                   <Loader2 size={13} className="shrink-0 animate-spin text-accent" />
-                  <button onClick={() => useUi.getState().setView({ kind: "review", id: Number(pid) })} className="min-w-0 flex-1 truncate text-left hover:underline">
+                  <button onClick={() => {
+                    useUi.getState().setView({ kind: "review", id: Number(pid) });
+                    toggle();
+                  }} className="min-w-0 flex-1 truncate text-left hover:underline mobile:min-h-11">
                     {name}: {Math.min(r.done + 1, r.total)} of {r.total}
                   </button>
                   <button
                     onClick={() => api.stopFind(Number(pid)).catch(toastErr)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] text-muted ring-1 ring-line hover:text-fg"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] text-muted ring-1 ring-line hover:text-fg mobile:min-h-11"
                   >
                     <Square size={10} /> Stop
                   </button>
@@ -92,7 +95,7 @@ export function DownloadsPanel() {
                   <span className="text-fg">{f.title}</span>
                   {f.artists.length > 0 && ` · ${f.artists.join(", ")}`}
                 </span>
-                <button aria-label={`Cancel search for ${f.title}`} title="Cancel this song's search" onClick={() => api.skipFind(f.refKey).catch(toastErr)} className="rounded p-0.5 text-faint hover:text-fg">
+                <button aria-label={`Cancel search for ${f.title}`} title="Cancel this song's search" onClick={() => api.skipFind(f.refKey).catch(toastErr)} className="rounded p-0.5 text-faint hover:text-fg mobile:grid mobile:h-11 mobile:w-11 mobile:place-items-center">
                   <X size={12} />
                 </button>
               </div>
@@ -109,11 +112,11 @@ export function DownloadsPanel() {
           </div>
         ) : (
           ordered.map((j) => (
-            <div key={j.id} className="rounded-lg px-2 py-2 hover:bg-hover" title={j.remotePath}>
-              <div className="flex items-center gap-2">
+            <div key={j.id} className="rounded-lg px-2 py-2 hover:bg-hover mobile:mx-2 mobile:mb-2 mobile:rounded-xl mobile:bg-panel mobile:px-3" title={j.remotePath}>
+              <div className="flex items-center gap-2 mobile:flex-col mobile:items-stretch mobile:gap-0">
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[12.5px]">{j.name}</div>
-                  <div className="truncate text-[11px] text-faint">
+                  <div className="truncate text-[12.5px] mobile:text-sm">{j.name}</div>
+                  <div className="truncate text-[11px] text-faint mobile:whitespace-normal mobile:text-xs mobile:[overflow-wrap:anywhere]">
                     {mb(j.size)} · {j.username}
                     {j.error && j.state === "failed" && <span className="text-warn"> · {j.error}</span>}
                   </div>

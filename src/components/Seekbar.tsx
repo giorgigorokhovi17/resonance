@@ -5,9 +5,10 @@ import { isMobile } from "../lib/platform";
 import { livePosition, usePlayer } from "../store/player";
 
 /** Seek bar with smooth (rAF-interpolated) progress and drag-to-seek. */
-export function Seekbar({ compact = false }: { compact?: boolean }) {
-  const duration = usePlayer((s) => s.status?.duration ?? 0);
-  const hasTrack = usePlayer((s) => !!s.status?.track);
+export function Seekbar({ compact = false, queuedDuration = 0 }: { compact?: boolean; queuedDuration?: number }) {
+  const status = usePlayer((s) => s.status);
+  const duration = status?.duration || queuedDuration;
+  const canSeek = !!status?.track && status.duration > 0;
   const [pos, setPos] = useState(0);
   const [drag, setDrag] = useState<number | null>(null);
   const [hover, setHover] = useState<number | null>(null);
@@ -17,11 +18,11 @@ export function Seekbar({ compact = false }: { compact?: boolean }) {
     let raf = 0;
     const tick = () => {
       setPos(livePosition());
-      raf = requestAnimationFrame(tick);
+      if (status?.state === "playing") raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
+    tick();
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [status]);
 
   const fracAt = (clientX: number) => {
     const r = barRef.current!.getBoundingClientRect();
@@ -29,7 +30,7 @@ export function Seekbar({ compact = false }: { compact?: boolean }) {
   };
 
   const onDown = (e: React.PointerEvent) => {
-    if (!hasTrack || duration <= 0) return;
+    if (!canSeek) return;
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
     setDrag(fracAt(e.clientX));
   };
@@ -66,15 +67,16 @@ export function Seekbar({ compact = false }: { compact?: boolean }) {
           onPointerCancel={() => setDrag(null)}
           role="slider"
           aria-label="Seek"
+          aria-disabled={!canSeek}
           aria-valuemin={0}
           aria-valuemax={Math.round(duration)}
           aria-valuenow={Math.round(shown)}
         >
           <div className="relative h-1 w-full overflow-hidden rounded-full bg-fg/20">
-            <div className="absolute inset-y-0 left-0 rounded-full bg-fg" style={{ width: `${frac * 100}%` }} />
+            <div className="accent-gradient absolute inset-y-0 left-0 rounded-full" style={{ width: `${frac * 100}%` }} />
           </div>
           <div
-            className={`pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-fg shadow ${drag !== null ? "h-5 w-5" : "h-3.5 w-3.5"}`}
+            className={`pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent shadow ${drag !== null ? "h-5 w-5" : "h-3.5 w-3.5"}`}
             style={{ left: `${frac * 100}%` }}
           />
         </div>

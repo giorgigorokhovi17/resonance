@@ -6,6 +6,7 @@ import {
   ACCENT_SWATCHES,
   BUTTON_MIN_CONTRAST,
   DEFAULT_APPEARANCE,
+  DEFAULT_MOBILE_APPEARANCE,
   PRESETS,
   presetById,
   resolveTheme,
@@ -57,7 +58,7 @@ export function VisualSettings({ settings }: { settings: Settings }) {
 
   const reset = async () => {
     if (!(await confirmDialog("Reset visual settings?", "Theme, colours and layout go back to the defaults.", "Reset"))) return;
-    save({ theme: "dark", appearance: DEFAULT_APPEARANCE });
+    save({ theme: "dark", appearance: isMobile ? DEFAULT_MOBILE_APPEARANCE : DEFAULT_APPEARANCE });
   };
 
   return (
@@ -73,7 +74,7 @@ export function VisualSettings({ settings }: { settings: Settings }) {
               options={[
                 { value: "dark", label: "Dark" },
                 { value: "light", label: "Light" },
-                { value: "system", label: "System", hint: "Follow the Windows app mode" },
+                { value: "system", label: "System", hint: "Follow your device's theme" },
               ]}
             />
           </Row>
@@ -272,7 +273,7 @@ export function VisualSettings({ settings }: { settings: Settings }) {
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4">
+    <div className="flex items-center justify-between gap-4 mobile:flex-wrap mobile:gap-2">
       <span className="min-w-0">
         <span className="block text-[13px]">{label}</span>
         {hint && <span className="block text-[11.5px] text-faint">{hint}</span>}
@@ -439,7 +440,7 @@ function BackgroundSettings({ a, dark }: { a: Appearance; dark: boolean }) {
   return (
     <div className="space-y-4">
       <Row label="Background" hint="Photos: JPG, PNG, WebP or GIF. Videos: MP4 (H.264) or WebM, up to 60 s and 1080p.">
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2 mobile:min-w-0 mobile:shrink">
           {importing && <Loader2 size={15} className="animate-spin text-muted" />}
           <Segmented
             value={kind}
@@ -459,7 +460,7 @@ function BackgroundSettings({ a, dark }: { a: Appearance; dark: boolean }) {
         <>
           <div className="flex flex-wrap items-start gap-5">
             <SkinPreview backdrop={bg} />
-            <div className="min-w-[240px] flex-1 space-y-3">
+            <div className="min-w-[240px] flex-1 space-y-3 mobile:min-w-0 mobile:basis-full">
               <Row label="Show it on">
                 <Segmented
                   value={a.backgroundScope}
@@ -522,7 +523,7 @@ function BackgroundSettings({ a, dark }: { a: Appearance; dark: boolean }) {
 function SkinPreview({ backdrop }: { backdrop: BackdropOptions }) {
   const line = (w: string, cls = "bg-fg/80") => <div className={`h-1.5 rounded-full ${cls}`} style={{ width: w }} />;
   return (
-    <div className="relative isolate aspect-video w-[300px] shrink-0 overflow-hidden rounded-lg bg-bg ring-1 ring-line">
+    <div className="relative isolate aspect-video w-[300px] max-w-full shrink-0 overflow-hidden rounded-lg bg-bg ring-1 ring-line">
       <Backdrop backdrop={backdrop} place="page" scrim="bg" className="absolute inset-0 -z-10" />
       <div className="flex h-full flex-col gap-1.5 p-1.5">
         <div className="flex min-h-0 flex-1 gap-1.5">

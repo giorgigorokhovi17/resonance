@@ -2,6 +2,7 @@ import { Link2, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import { api } from "../lib/api";
+import { isMobile } from "../lib/platform";
 import type { FindMode, LinkInfo } from "../lib/types";
 import { usePlayer } from "../store/player";
 import { useSoulseek } from "../store/soulseek";
@@ -29,7 +30,7 @@ export function LinkImportHost() {
   const [error, setError] = useState<string | null>(null);
   const [missingChoice, setMissingChoice] = useState<MissingChoice>("soulseekFirst");
   const signedIn = useSoulseek((s) => s.status.state === "signedIn");
-  const ytReady = useSoulseek((s) => s.yt.enabled && s.yt.state === "ready");
+  const ytReady = useSoulseek((s) => !isMobile && s.yt.enabled && s.yt.state === "ready");
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -97,7 +98,7 @@ export function LinkImportHost() {
   const options: { value: MissingChoice; label: string; note: string; off?: string }[] = [
     {
       value: "soulseekFirst",
-      label: "Look on Soulseek first (better quality)",
+      label: isMobile ? "Look on Soulseek" : "Look on Soulseek first (better quality)",
       note: ytReady ? "YouTube for the rest. You choose what to download." : "You choose what to download.",
       off: signedIn || ytReady ? undefined : "Sign in to Soulseek on the Sources page first.",
     },
@@ -122,7 +123,7 @@ export function LinkImportHost() {
         role="dialog"
         aria-modal="true"
         aria-label="Import from link"
-        className="w-[520px] rounded-xl bg-panel p-5 shadow-2xl ring-1 ring-line"
+        className="w-[520px] rounded-xl bg-panel p-5 shadow-2xl ring-1 ring-line mobile:max-h-[calc(100%-24px)] mobile:max-w-[calc(100%-24px)] mobile:overflow-y-auto mobile:rounded-2xl mobile:p-4"
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key === "Escape") close();
@@ -143,16 +144,19 @@ export function LinkImportHost() {
           onChange={(e) => setUrl(e.target.value)}
           placeholder="https://open.spotify.com/playlist/…"
           aria-label="Playlist or album link"
-          className="mt-4 h-10 w-full rounded-md bg-bg px-3 text-[13px] outline-none ring-1 ring-line focus:ring-accent disabled:opacity-60"
+          inputMode="url"
+          autoCapitalize="off"
+          spellCheck={false}
+          className="mt-4 h-10 w-full rounded-md bg-bg px-3 text-[13px] outline-none ring-1 ring-line focus:ring-accent disabled:opacity-60 mobile:h-12"
         />
         <div className={`mt-2 min-h-[18px] text-[12px] ${url.trim() && !info ? "text-warn" : info ? "text-ok" : "text-faint"}`}>{hint}</div>
         <fieldset className="mt-3" disabled={busy}>
           <legend className="text-[12px] font-semibold uppercase tracking-wider text-faint">Songs you don't have</legend>
           <div className="mt-1.5 space-y-1">
-            {options.map((o) => (
+            {options.filter((o) => !isMobile || o.value !== "youTube").map((o) => (
               <label
                 key={o.value}
-                className={`flex items-start gap-2.5 rounded-md px-2 py-1.5 text-[12.5px] ${o.off ? "opacity-50" : "cursor-pointer hover:bg-hover"}`}
+                className={`flex items-start gap-2.5 rounded-md px-2 py-1.5 text-[12.5px] mobile:min-h-11 mobile:py-2.5 ${o.off ? "opacity-50" : "cursor-pointer hover:bg-hover"}`}
               >
                 <input
                   type="radio"
@@ -170,15 +174,15 @@ export function LinkImportHost() {
             ))}
           </div>
         </fieldset>
-        {error && <p className="mt-2 text-[12.5px] leading-snug text-warn">{error}</p>}
+        {error && <p className="mt-2 text-[12.5px] leading-snug text-warn [overflow-wrap:anywhere]">{error}</p>}
         <div className="mt-4 flex justify-end gap-2">
-          <button onClick={close} disabled={busy} className="rounded-full px-4 py-1.5 text-[12.5px] font-medium text-muted ring-1 ring-line hover:bg-hover disabled:opacity-40">
+          <button onClick={close} disabled={busy} className="rounded-full px-4 py-1.5 text-[12.5px] font-medium text-muted ring-1 ring-line hover:bg-hover disabled:opacity-40 mobile:min-h-11">
             Cancel
           </button>
           <button
             onClick={submit}
             disabled={!info || busy}
-            className="accent-gradient text-on-accent inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[12.5px] font-semibold disabled:opacity-40"
+            className="accent-gradient text-on-accent inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[12.5px] font-semibold disabled:opacity-40 mobile:min-h-11"
           >
             {busy && <Loader2 size={14} className="animate-spin" />}
             {busy ? `Reading ${info?.service ?? ""}…` : "Import"}

@@ -6,6 +6,7 @@ import { SecondaryButton } from "../components/EmptyState";
 import { ViewHeader } from "../components/ViewHeader";
 import { api } from "../lib/api";
 import { fmtTime } from "../lib/format";
+import { isMobile } from "../lib/platform";
 import type { MatchCandidate, MatchDecision, MatchReason, PlaylistReview, ReviewItem } from "../lib/types";
 import { liveCoverId, useLibrary } from "../store/library";
 import { usePlayer } from "../store/player";
@@ -48,7 +49,7 @@ function SmallButton({ children, onClick, disabled, title }: { children: ReactNo
       onClick={onClick}
       disabled={disabled}
       title={title}
-      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium text-fg ring-1 ring-line transition-colors hover:bg-hover disabled:opacity-40"
+      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium text-fg ring-1 ring-line transition-colors hover:bg-hover disabled:opacity-40 mobile:min-h-11"
     >
       {children}
     </button>
@@ -76,15 +77,15 @@ function CandidateRow({
   const delta = refSecs != null && c.duration > 0 ? c.duration - refSecs : null;
   const pct = Math.round(c.score * 100);
   return (
-    <div className="group flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-hover">
-      <span className="tabular w-4 shrink-0 text-right text-[11.5px] text-faint">{rank}</span>
+    <div className="group flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-hover mobile:gap-2 mobile:px-0">
+      <span className="tabular w-4 shrink-0 text-right text-[11.5px] text-faint mobile:hidden">{rank}</span>
       <div className="relative shrink-0">
         <Cover coverId={liveCoverId(track)} className="h-10 w-10" rounded="rounded" iconSize={16} />
         <button
           aria-label={`Play ${c.title || fileName(c.path)}`}
           title="Play this file (replaces the queue)"
           onClick={() => api.playPaths([c.path], 0).catch(toastErr)}
-          className="absolute inset-0 flex items-center justify-center rounded bg-black/55 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+          className="absolute inset-0 flex items-center justify-center rounded bg-black/55 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 mobile:opacity-100"
         >
           <Play size={15} fill="currentColor" strokeWidth={0} />
         </button>
@@ -114,7 +115,7 @@ function CandidateRow({
       <button
         onClick={onUse}
         disabled={busy}
-        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-3 py-1 text-[12px] font-semibold text-on-accent transition-transform hover:scale-[1.03] active:scale-[0.98] disabled:opacity-40"
+        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-3 py-1 text-[12px] font-semibold text-on-accent transition-transform hover:scale-[1.03] active:scale-[0.98] disabled:opacity-40 mobile:min-h-11 mobile:px-2"
       >
         <Check size={13} strokeWidth={2.5} /> Use this
       </button>
@@ -127,13 +128,13 @@ function RefSummary({ item }: { item: ReviewItem }) {
   const secs = r.durationMs != null ? r.durationMs / 1000 : null;
   const details = [r.artists.join(", ") || "Unknown artist", r.album, secs != null ? fmtTime(secs) : ""].filter(Boolean).join(" · ");
   return (
-    <div className="flex items-start gap-3">
-      <span className="tabular mt-0.5 w-12 shrink-0 text-[12px] text-muted" title="Position in the playlist">
+    <div className="flex items-start gap-3 mobile:flex-col mobile:gap-1">
+      <span className="tabular mt-0.5 w-12 shrink-0 text-[12px] text-muted mobile:w-auto" title="Position in the playlist">
         #{item.positions.join(", #")}
       </span>
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <span className="truncate text-[14.5px] font-semibold">{r.title || "(no title)"}</span>
+        <div className="flex items-center gap-2 mobile:flex-wrap">
+          <span className="truncate text-[14.5px] font-semibold mobile:whitespace-normal mobile:[overflow-wrap:anywhere]">{r.title || "(no title)"}</span>
           <ReasonBadge reason={item.result.reason} />
         </div>
         <div className="truncate text-[12.5px] text-muted">{details}</div>
@@ -157,14 +158,14 @@ function ReviewCard({ item, busy, decide }: { item: ReviewItem; busy: boolean; d
   return (
     <section className="rounded-xl bg-panel/70 p-4 ring-1 ring-line animate-in" aria-label={`Review ${item.reference.title}`}>
       <RefSummary item={item} />
-      <div className="mt-3 space-y-0.5 pl-12">
+      <div className="mt-3 space-y-0.5 pl-12 mobile:pl-0">
         <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-faint">Candidates in your library</div>
         {item.result.candidates.map((c, i) => (
           <CandidateRow key={c.path} c={c} rank={i + 1} refSecs={refSecs} busy={busy} onUse={() => decide("accept", c.path)} />
         ))}
       </div>
       <div className="mt-3 flex flex-wrap justify-end gap-2">
-        <SmallButton onClick={chooseFile} disabled={busy} title="Pick any audio file on this PC">
+        <SmallButton onClick={chooseFile} disabled={busy} title={isMobile ? "Pick an audio file on this phone" : "Pick any audio file on this PC"}>
           <FileSearch size={14} /> Choose a file…
         </SmallButton>
         <SmallButton onClick={() => decide("skip")} disabled={busy} title="Leave it for now; it won't be offered again">
@@ -263,11 +264,11 @@ export function ReviewView({ id }: { id: number }) {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="px-6 pt-4">
+      {!isMobile && <div className="px-6 pt-4">
         <button onClick={back} className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-fg">
           <ArrowLeft size={14} /> Back to playlist
         </button>
-      </div>
+      </div>}
       <ViewHeader
         title="Review matches"
         subtitle={subtitle}

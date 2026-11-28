@@ -20,6 +20,7 @@ export function SearchView({ q }: { q: string }) {
   return (
     <TrackTable
       tracks={tracks}
+      searchResults
       header={
         isMobile ? undefined : (
           <h1 className="px-8 pb-4 pt-8 font-display text-[28px] font-bold">

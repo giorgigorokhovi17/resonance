@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { listen } from "@tauri-apps/api/event";
 import { api } from "../lib/api";
+import { isMobile } from "../lib/platform";
+import { DEFAULT_MOBILE_APPEARANCE } from "../lib/theme";
 import type { PlayerStatus, QueueItem, QueueSnapshot, Settings } from "../lib/types";
 
 export interface Toast {
@@ -66,6 +68,23 @@ export function currentItem(): QueueItem | undefined {
 
 let initialized = false;
 
+/** Switch the original Android default to Midnight once, keeping chosen palettes and accents. */
+async function applyMobileDefault(settings: Settings): Promise<Settings> {
+  if (!isMobile) return settings;
+  const key = "appearance.midnight.v1";
+  try {
+    if (localStorage.getItem(key)) return settings;
+    const a = settings.appearance;
+    if (a.preset === "ember" && !a.accent && !a.accent2 && !a.coverAccent) {
+      settings = await api.updateSettings({ appearance: { ...a, preset: DEFAULT_MOBILE_APPEARANCE.preset } });
+    }
+    localStorage.setItem(key, "1");
+  } catch {
+    // Try again on next launch if settings could not be saved.
+  }
+  return settings;
+}
+
 export async function initPlayer() {
   if (initialized) return;
   initialized = true;
@@ -81,5 +100,5 @@ export async function initPlayer() {
   const [status, queue, settings] = await Promise.all([api.getStatus(), api.getQueue(), api.getSettings()]);
   st.setStatus(status);
   st.setQueue(queue);
-  st.setSettings(settings);
+  st.setSettings(await applyMobileDefault(settings));
 }

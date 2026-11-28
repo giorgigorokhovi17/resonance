@@ -28,6 +28,12 @@ export const PRESETS: Preset[] = [
     light: { bg: "#e9ebf0", elev: "#ffffff", panel: "#ffffff", line: "#e3e5eb", fg: "#15171d", muted: "#626879", faint: "#9a9fae", accent: "#bb5c25", accent2: "#c6466d" },
   },
   {
+    id: "midnight",
+    name: "Midnight",
+    dark: { bg: "#101018", elev: "#171720", panel: "#1c1c27", line: "#30303e", fg: "#f4f2fc", muted: "#b1aebf", faint: "#898598", accent: "#c6b5ff", accent2: "#9dbbfa" },
+    light: { bg: "#f3f1fa", elev: "#faf9fe", panel: "#ffffff", line: "#e2dded", fg: "#211b31", muted: "#645d72", faint: "#736b80", accent: "#633ebb", accent2: "#365c9e" },
+  },
+  {
     id: "ocean",
     name: "Ocean",
     dark: { bg: "#060a12", elev: "#0f1622", panel: "#172030", line: "#1f2a3c", fg: "#e6edf7", muted: "#8b9ab3", faint: "#56647c", accent: "#5aa9ff", accent2: "#3fd0c9" },
@@ -99,6 +105,8 @@ export const DEFAULT_APPEARANCE: Appearance = {
   animatedArt: "off",
   playlistLayout: "classic",
 };
+
+export const DEFAULT_MOBILE_APPEARANCE: Appearance = { ...DEFAULT_APPEARANCE, preset: "midnight" };
 
 export const CORNER_SCALE: Record<Appearance["corners"], number> = { sharp: 0.35, default: 1, round: 1.6 };
 

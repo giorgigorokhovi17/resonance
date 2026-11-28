@@ -37,7 +37,7 @@ export const Cover = memo(function Cover({
   const url = coverUrl(coverId, size);
   if (!url || failed === url) {
     return (
-      <div ref={ref} className={`flex items-center justify-center bg-hover text-faint/70 ${rounded} ${className}`}>
+      <div ref={ref} data-cover-placeholder className={`flex items-center justify-center bg-hover text-faint/70 ${rounded} ${className}`}>
         <Music2 size={iconSize} strokeWidth={1.25} />
       </div>
     );
