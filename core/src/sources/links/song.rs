@@ -21,7 +21,7 @@ struct VideoMetadata {
     author_name: String,
 }
 
-fn video_id(input: &str) -> Option<String> {
+pub fn video_id(input: &str) -> Option<String> {
     let input = input.trim();
     let url = if input.contains("://") {
         Url::parse(input).ok()?
@@ -60,6 +60,12 @@ fn song_info(id: String, meta: VideoMetadata) -> SongLink {
     SongLink { id, title: title.into(), artist: author.into() }
 }
 
+pub fn read_metadata(id: String, body: &str) -> Result<SongLink, String> {
+    let meta = serde_json::from_str(body).map_err(|_| "Couldn't read this video's details.")?;
+    Ok(song_info(id, meta))
+}
+
+#[cfg(not(target_os = "android"))]
 pub async fn read(input: &str) -> Result<SongLink, String> {
     let id = video_id(input).ok_or("Paste a YouTube or YouTube Music song link.")?;
     let watch = format!("https://www.youtube.com/watch?v={id}");
@@ -78,8 +84,8 @@ pub async fn read(input: &str) -> Result<SongLink, String> {
             "YouTube couldn't share details for this video. Try another link.".into()
         });
     }
-    let meta = response.json().await.map_err(|_| "Couldn't read this video's details.")?;
-    Ok(song_info(id, meta))
+    let body = response.text().await.map_err(|_| "Couldn't read this video's details.")?;
+    read_metadata(id, &body)
 }
 
 #[cfg(test)]

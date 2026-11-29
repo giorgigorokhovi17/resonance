@@ -200,7 +200,15 @@ pub async fn import_link(app: tauri::AppHandle, state: State<'_, AppState>, url:
 
 #[tauri::command]
 pub async fn read_song_link(url: String) -> CmdResult<super::links::song::SongLink> {
-    super::links::song::read(&url).await
+    #[cfg(target_os = "android")]
+    {
+        let id = super::links::song::video_id(&url).ok_or("Paste a YouTube or YouTube Music song link.")?;
+        tauri::async_runtime::spawn_blocking(move || crate::android_commands::read_song_metadata(id)).await.map_err(|e| e.to_string())?
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        super::links::song::read(&url).await
+    }
 }
 
 #[derive(Serialize)]

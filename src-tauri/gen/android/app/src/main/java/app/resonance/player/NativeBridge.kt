@@ -1,9 +1,12 @@
 package app.resonance.player
 
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import org.json.JSONObject
+import java.net.URL
+import javax.net.ssl.HttpsURLConnection
 
 /**
  * The Rust audio engine, reached through JNI (src-tauri/src/mobile/smtc.rs). Rust pushes the
@@ -46,16 +49,39 @@ object NativeBridge {
   @Volatile var appContext: android.content.Context? = null
 
   @JvmStatic
-  fun checkAppUpdate(): String = updateReply {
+  fun checkAppUpdate(): String = bridgeReply {
     AppUpdates.check(appContext ?: error("Open Undertone first."))
   }
 
   @JvmStatic
-  fun installAppUpdate(version: String): String = updateReply {
+  fun installAppUpdate(version: String): String = bridgeReply {
     AppUpdates.install(activity?.get() ?: error("Open Undertone first."), version)
   }
 
-  private fun updateReply(action: () -> Any?): String = try {
+  /** Use Android's HTTPS stack for the metadata request. Rust still validates the pasted link. */
+  @JvmStatic
+  fun readYouTubeMetadata(id: String): String = bridgeReply {
+    require(Regex("[A-Za-z0-9_-]{11}").matches(id)) { "Paste a YouTube or YouTube Music song link." }
+    val endpoint = Uri.parse("https://www.youtube.com/oembed").buildUpon()
+      .appendQueryParameter("url", "https://www.youtube.com/watch?v=$id")
+      .appendQueryParameter("format", "json")
+      .build()
+    val request = URL(endpoint.toString()).openConnection() as HttpsURLConnection
+    request.connectTimeout = 15_000
+    request.readTimeout = 20_000
+    request.setRequestProperty("User-Agent", "Undertone Android")
+    try {
+      when (request.responseCode) {
+        200 -> request.inputStream.bufferedReader().use { it.readText() }
+        429 -> error("YouTube is limiting requests. Try again in a minute.")
+        else -> error("YouTube couldn't share details for this video. Try another link.")
+      }
+    } finally {
+      request.disconnect()
+    }
+  }
+
+  private fun bridgeReply(action: () -> Any?): String = try {
     JSONObject().put("value", action() ?: JSONObject.NULL).toString()
   } catch (e: Exception) {
     JSONObject().put("error", e.cause?.message ?: e.message ?: "Couldn't open the update.").toString()
