@@ -10,6 +10,7 @@
 //! in October 2026) and fails with a plain message instead of guessing when the shape changes.
 
 pub mod apple;
+pub mod song;
 pub mod spotify;
 pub mod youtube;
 

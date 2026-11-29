@@ -710,6 +710,17 @@ export interface LinkImport extends ImportResult {
   note: string | null;
 }
 
+export interface SongLink {
+  id: string;
+  title: string;
+  artist: string;
+}
+
+export interface SongLinkMatches {
+  files: FoundFile[];
+  youtube: FoundFile | null;
+}
+
 /** A Soulseek file judged acceptable for a missing song. */
 export interface FoundFile extends Omit<SlskFile, "path"> {
   username: string;

@@ -3,6 +3,7 @@ import { relaunch } from "@tauri-apps/plugin-process";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { create } from "zustand";
 import { isMobile } from "../lib/platform";
+import { useAndroidUpdater } from "./androidUpdater";
 
 /**
  * Auto-update state. Updates come from the signed GitHub Releases feed configured in
@@ -64,11 +65,14 @@ export const useUpdater = create<UpdaterState>((set, get) => ({
 
 /** Quiet check a few seconds after startup, then every 6 hours while the app stays open. */
 export function initUpdater() {
+  const updater = isMobile ? useAndroidUpdater : useUpdater;
   getVersion()
-    .then((current) => useUpdater.setState({ current }))
+    .then((current) => {
+      if (isMobile) useAndroidUpdater.setState({ current });
+      else useUpdater.setState({ current });
+    })
     .catch(() => {});
-  // Android has its own update check (docs/android-design.md §7, later step).
-  if (import.meta.env.DEV || isMobile) return;
-  window.setTimeout(() => useUpdater.getState().check(true), 5000);
-  window.setInterval(() => useUpdater.getState().check(true), 6 * 60 * 60 * 1000);
+  if (import.meta.env.DEV) return;
+  window.setTimeout(() => updater.getState().check(true), 5000);
+  window.setInterval(() => updater.getState().check(true), 6 * 60 * 60 * 1000);
 }

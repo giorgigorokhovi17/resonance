@@ -3,6 +3,7 @@ package app.resonance.player
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import org.json.JSONObject
 
 /**
  * The Rust audio engine, reached through JNI (src-tauri/src/mobile/smtc.rs). Rust pushes the
@@ -43,6 +44,22 @@ object NativeBridge {
 
   /** Set by MainActivity and PlaybackService, whichever starts first. */
   @Volatile var appContext: android.content.Context? = null
+
+  @JvmStatic
+  fun checkAppUpdate(): String = updateReply {
+    AppUpdates.check(appContext ?: error("Open Undertone first."))
+  }
+
+  @JvmStatic
+  fun installAppUpdate(version: String): String = updateReply {
+    AppUpdates.install(activity?.get() ?: error("Open Undertone first."), version)
+  }
+
+  private fun updateReply(action: () -> Any?): String = try {
+    JSONObject().put("value", action() ?: JSONObject.NULL).toString()
+  } catch (e: Exception) {
+    JSONObject().put("error", e.cause?.message ?: e.message ?: "Couldn't open the update.").toString()
+  }
 
   /** Called by Rust while scanning: a folder's picture the file system hides (Storage.kt). */
   @JvmStatic

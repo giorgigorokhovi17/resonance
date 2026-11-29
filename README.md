@@ -23,6 +23,8 @@ Get the latest `Undertone_<version>_x64-setup.exe` from the
 It installs for your user only (no admin rights needed) and adds Start-menu and Desktop shortcuts.
 Installed copies check that page for updates and offer to install them.
 
+**Android.** Install the signed ARM64 APK from the [releases list](https://github.com/giorgigorokhovi17/resonance/releases) on Android 14 or later. Starting with 0.7.27, open **Settings → General → Updates** to check for Android updates and install them in place. Android asks you to confirm the installation and may ask you to allow installs from Undertone the first time.
+
 Windows 10 or 11, 64-bit. WebView2 is preinstalled on Windows 11; the installer adds it on
 Windows 10 if it's missing.
 
