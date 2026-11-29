@@ -1,8 +1,10 @@
-//! The Android updater's Tauri commands. Network and installer work run through NativeBridge.
+//! Android networking and installer commands backed by NativeBridge.
 
 use jni::objects::{JString, JValue};
 use serde::Deserialize;
 use serde_json::Value;
+
+use crate::sources::links::song;
 
 #[derive(Deserialize)]
 struct Reply {
@@ -24,11 +26,16 @@ fn request(method: &str, version: Option<&str>) -> Result<Value, String> {
         Ok(String::from(text))
     })
     .ok_or("Open Undertone and try again.")?;
-    let reply: Reply = serde_json::from_str(&response).map_err(|_| "Couldn't read the update response.")?;
+    let reply: Reply = serde_json::from_str(&response).map_err(|_| "Couldn't read the Android response.")?;
     match reply.error {
         Some(error) => Err(error),
         None => Ok(reply.value),
     }
+}
+
+pub fn read_song_metadata(id: String) -> Result<song::SongLink, String> {
+    let metadata = request("readYouTubeMetadata", Some(&id))?;
+    song::read_metadata(id, metadata.as_str().ok_or("Couldn't read this video's details.")?)
 }
 
 #[tauri::command]

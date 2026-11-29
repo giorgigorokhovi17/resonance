@@ -20,8 +20,8 @@ pub mod android_library;
 #[path = "mobile/soulseek.rs"]
 pub mod android_soulseek;
 #[cfg(target_os = "android")]
-#[path = "mobile/updates.rs"]
-mod android_updates;
+#[path = "mobile/android_commands.rs"]
+mod android_commands;
 pub mod sources;
 
 // The platform-neutral core (../core), under the paths the app and the examples already use.
@@ -601,9 +601,9 @@ pub fn run() {
             sources::commands::read_song_link,
             sources::commands::find_song_link,
             #[cfg(target_os = "android")]
-            android_updates::android_check_update,
+            android_commands::android_check_update,
             #[cfg(target_os = "android")]
-            android_updates::android_install_update,
+            android_commands::android_install_update,
             sources::commands::find_missing,
             sources::commands::find_better_copies,
             sources::commands::stop_find,
