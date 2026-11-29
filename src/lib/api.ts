@@ -43,6 +43,8 @@ import type {
   SlskJob,
   SlskSettingsView,
   SlskStatus,
+  SongLink,
+  SongLinkMatches,
   SoulseekSettings,
   Track,
   FindMode,
@@ -201,6 +203,8 @@ export const api = {
   checkLink: (url: string) => invoke<LinkInfo | null>("check_link", { url }),
   /** Public Spotify / YouTube / Apple Music playlist or album link. Re-importing updates it. */
   importLink: (url: string) => invoke<LinkImport>("import_link", { url }),
+  readSongLink: (url: string) => invoke<SongLink>("read_song_link", { url }),
+  findSongLink: (song: SongLink) => invoke<SongLinkMatches>("find_song_link", { song }),
   findMissing: (playlistId: number, keys: string[] | null = null, mode: FindMode = "soulseekFirst") =>
     invoke<number>("find_missing", { playlistId, keys, mode }),
   /** Soulseek search for better copies of the playlist's YouTube downloads; results as for findMissing. */
