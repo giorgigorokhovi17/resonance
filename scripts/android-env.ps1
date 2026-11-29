@@ -21,10 +21,10 @@ $env:ANDROID_NDK_ROOT = $ndk.FullName
 if (-not $env:JAVA_HOME -and (Test-Path $jbr)) { $env:JAVA_HOME = $jbr }
 
 $bin = "$($ndk.FullName)\toolchains\llvm\prebuilt\windows-x86_64\bin"
-$env:CC_aarch64_linux_android = "$bin\aarch64-linux-android34-clang.cmd"
-$env:CXX_aarch64_linux_android = "$bin\aarch64-linux-android34-clang++.cmd"
+$env:CC_aarch64_linux_android = "$bin\aarch64-linux-android29-clang.cmd"
+$env:CXX_aarch64_linux_android = "$bin\aarch64-linux-android29-clang++.cmd"
 $env:AR_aarch64_linux_android = "$bin\llvm-ar.exe"
-$env:CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER = "$bin\aarch64-linux-android34-clang.cmd"
+$env:CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER = "$bin\aarch64-linux-android29-clang.cmd"
 # libopus builds with the SDK's CMake and Ninja (src-tauri/.cargo/config.toml keeps a set CMAKE).
 $env:CMAKE = "$($cmake.FullName)\bin\cmake.exe"
 $env:CMAKE_GENERATOR = "Ninja"

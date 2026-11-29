@@ -1,6 +1,7 @@
 package app.resonance.player
 
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -123,7 +124,14 @@ object NativeBridge {
   @JvmStatic
   fun onSoulseekQueue(activeCount: Int, wifiOnly: Boolean) {
     val ctx = appContext ?: return
-    main.post { SoulseekJobService.onQueueChanged(ctx, activeCount, wifiOnly) }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+      SoulseekJobService.onQueueChanged(ctx, activeCount, wifiOnly)
+    } else {
+      main.post {
+        LegacyTransferService.onQueueChanged(ctx, activeCount, wifiOnly)
+        if (activeCount > 0) activity?.get()?.requestTransferAudioAccess()
+      }
+    }
   }
 
   /** Called by Rust: private storage for songs still downloading from the PC. */
@@ -156,7 +164,14 @@ object NativeBridge {
   @JvmStatic
   fun onPcSync(running: Boolean) {
     val ctx = appContext ?: return
-    main.post { PcSyncJobService.onRunning(ctx, running) }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+      PcSyncJobService.onRunning(ctx, running)
+    } else {
+      main.post {
+        LegacyTransferService.onSyncChanged(ctx, running)
+        if (running) activity?.get()?.requestTransferAudioAccess()
+      }
+    }
   }
 
   /** Called by Rust: asks for the audio permission if needed, then opens the folder picker. */

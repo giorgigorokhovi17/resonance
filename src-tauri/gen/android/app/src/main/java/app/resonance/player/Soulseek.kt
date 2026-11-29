@@ -121,7 +121,8 @@ object Soulseek {
         put(MediaStore.MediaColumns.RELATIVE_PATH, "$relDir/")
         put(MediaStore.MediaColumns.IS_PENDING, 1)
       }
-      val uri = resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
+      val media = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+      val uri = resolver.insert(media, values)
         ?: error("MediaStore refused the new audio file.")
       try {
         src.inputStream().use { input ->

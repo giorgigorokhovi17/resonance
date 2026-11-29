@@ -23,6 +23,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.Lifecycle
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
@@ -33,11 +34,15 @@ class MainActivity : TauriActivity() {
   private var controller: ListenableFuture<MediaController>? = null
   private val handler = Handler(Looper.getMainLooper())
 
-  // Music folders (docs/android-design.md §4): the app reads audio by path with READ_MEDIA_AUDIO;
-  // the system folder picker only chooses which folders.
+  // The app reads audio by path with the OS's audio or storage permission.
+  // The system folder picker chooses which folders to scan.
   private val askAudio = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
     if (granted) openPicker()
     else NativeBridge.answer(null, "Undertone needs access to music and audio to read your songs. Allow it in Settings → Apps → Undertone → Permissions.")
+  }
+  private var askedForTransferAudio = false
+  private val askTransferAudio = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    if (granted) NativeBridge.libraryChanged()
   }
   private val pickTree = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
     if (uri == null) {
@@ -171,6 +176,7 @@ class MainActivity : TauriActivity() {
     controller = MediaController.Builder(this, token).buildAsync()
     contentResolver.registerContentObserver(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true, mediaChanged)
     NativeBridge.setAppVisible(true)
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) LegacyTransferService.update(this)
   }
 
   override fun onResume() {
@@ -187,11 +193,26 @@ class MainActivity : TauriActivity() {
   }
 
   fun pickMusicFolder() {
-    if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+    val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      Manifest.permission.READ_MEDIA_AUDIO
+    } else {
+      Manifest.permission.READ_EXTERNAL_STORAGE
+    }
+    if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
       openPicker()
     } else {
-      askAudio.launch(Manifest.permission.READ_MEDIA_AUDIO)
+      askAudio.launch(permission)
     }
+  }
+
+  /** Android 10 requires storage access to play transferred songs by path. */
+  fun requestTransferAudioAccess() {
+    if (Build.VERSION.SDK_INT != Build.VERSION_CODES.Q || askedForTransferAudio ||
+      !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+    val permission = Manifest.permission.READ_EXTERNAL_STORAGE
+    if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) return
+    askedForTransferAudio = true
+    askTransferAudio.launch(permission)
   }
 
   private fun openPicker() {
