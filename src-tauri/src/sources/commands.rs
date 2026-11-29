@@ -198,6 +198,50 @@ pub async fn import_link(app: tauri::AppHandle, state: State<'_, AppState>, url:
     Ok(LinkImport { outcome, service: link.info().service, note: fetched.note })
 }
 
+#[tauri::command]
+pub async fn read_song_link(url: String) -> CmdResult<super::links::song::SongLink> {
+    super::links::song::read(&url).await
+}
+
+#[derive(Serialize)]
+pub struct SongLinkMatches {
+    files: Vec<super::missing::Found>,
+    youtube: Option<super::missing::Found>,
+}
+
+/// Search for one song without creating a playlist. Only offer the linked video after a miss.
+#[tauri::command]
+pub async fn find_song_link(state: State<'_, AppState>, song: super::links::song::SongLink) -> CmdResult<SongLinkMatches> {
+    use super::{missing, youtube};
+    use crate::library::interchange::TrackRef;
+
+    if !youtube::valid_video_id(&song.id) {
+        return Err("Paste a YouTube or YouTube Music song link.".into());
+    }
+    let title = song.title.trim().to_string();
+    let artist = song.artist.trim().to_string();
+    if title.is_empty() || artist.is_empty() {
+        return Err("Enter the song title and artist first.".into());
+    }
+    let reference = TrackRef { title: title.clone(), artists: vec![artist.clone()], ..Default::default() };
+    let queries = missing::queries(&reference);
+    if queries.is_empty() {
+        return Err("The title and artist are too short to search for.".into());
+    }
+    let slsk = state.soulseek.clone();
+    let matches = tauri::async_runtime::spawn_blocking(move || missing::search_soulseek(&slsk, &reference, &queries, None))
+        .await
+        .map_err(|e| e.to_string())?;
+    if !matches.files.is_empty() {
+        return Ok(SongLinkMatches { files: matches.files, youtube: None });
+    }
+    if let Some(error) = matches.error {
+        return Err(error);
+    }
+    let video = youtube::Details { id: song.id, title, artist, album: String::new(), duration: None, channel: String::new() };
+    Ok(SongLinkMatches { files: Vec::new(), youtube: cfg!(desktop).then(|| youtube::found(&video, None)) })
+}
+
 // ---- missing songs → Soulseek -----------------------------------------------------------------
 
 /// Find the songs an imported playlist is missing: entries with nothing like them in the library,

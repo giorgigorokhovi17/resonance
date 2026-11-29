@@ -5,6 +5,7 @@ import { openLinkImport } from "../components/LinkImportDialog";
 import { ViewHeader } from "../components/ViewHeader";
 import { isMobile } from "../lib/platform";
 import { useUi } from "../store/ui";
+import { SongLinkImport } from "./SongLinkImport";
 import { SoulseekPanel } from "./SoulseekPanel";
 import { YouTubePanel } from "./YouTubePanel";
 
@@ -19,6 +20,16 @@ export function SourcesView() {
       <div className="mx-auto max-w-3xl">
         <ViewHeader title="Sources" subtitle="Get music and playlists in from other places." />
         <div className="space-y-4 px-8 mobile:space-y-3 mobile:px-3">
+          <SourceCard
+            icon={<Link2 size={20} />}
+            name="Import song from link"
+            kind="Recommended"
+            body="Paste a YouTube or YouTube Music link to find a high-quality copy on Soulseek."
+            live
+          >
+            <SongLinkImport />
+          </SourceCard>
+
           <SourceCard
             icon={<Download size={20} />}
             name="Soulseek"
@@ -50,7 +61,7 @@ export function SourcesView() {
               onClick={openLinkImport}
               className="accent-gradient text-on-accent inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[12.5px] font-semibold"
             >
-              <Link2 size={14} /> Import from link
+              <Link2 size={14} /> Import playlist from link
             </button>
           </SourceCard>
 
@@ -100,12 +111,19 @@ function MobileSources() {
           <section key={source} aria-label={source} className="mobile-page-in min-w-0 space-y-4">
             {source === "Soulseek" && <SoulseekPanel />}
             {source === "Import" && (
-              <div className="mobile-feature-panel space-y-4 rounded-3xl p-4 ring-1 ring-line">
-                <p className="max-w-xs text-sm leading-relaxed text-muted">Bring in a playlist or album from Spotify, YouTube, or Apple Music.</p>
-                <button onClick={openLinkImport} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-4 font-semibold text-on-accent">
-                  <Link2 size={16} /> Import from link
-                </button>
-              </div>
+              <>
+                <div className="mobile-feature-panel space-y-3 rounded-3xl p-4 ring-1 ring-line">
+                  <h2 className="text-base font-semibold">Import song from link</h2>
+                  <p className="text-sm text-muted">Paste a YouTube link to find the song on Soulseek.</p>
+                  <SongLinkImport />
+                </div>
+                <div className="mobile-feature-panel space-y-4 rounded-3xl p-4 ring-1 ring-line">
+                  <p className="text-sm text-muted">Bring in a playlist or album from Spotify, YouTube, or Apple Music.</p>
+                  <button onClick={openLinkImport} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-4 font-semibold text-on-accent">
+                    <Link2 size={16} /> Import playlist from link
+                  </button>
+                </div>
+              </>
             )}
           </section>
         </div>

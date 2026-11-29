@@ -2,7 +2,8 @@
 #
 #   1. Bump "version" in src-tauri/tauri.conf.json (and package.json / Cargo.toml to match).
 #   2. powershell -ExecutionPolicy Bypass -File scripts/release.ps1 -Notes "What's new"
-#   3. Create a GitHub release tagged v<version> and upload the files this script prints.
+#   3. Create a GitHub release tagged v<version> for Windows or v<version>-android for Android.
+#      Upload the files the script prints. Android releases use --latest=false so Windows keeps its feed.
 #
 # The private signing key lives outside the project ($env:USERPROFILE\.tauri\resonance-updater.key).
 # Never share or commit it; without it you can't publish updates that existing installs accept.
@@ -38,6 +39,7 @@ if ($Android) {
     $asset = "$output\Undertone_${version}_arm64.apk"
     Copy-Item -LiteralPath $apk -Destination $asset
     Write-Host "Signed Android release APK: $asset" -ForegroundColor Green
+    Write-Host "Publish it as v$version-android with --latest=false for the Android updater."
     return
 }
 

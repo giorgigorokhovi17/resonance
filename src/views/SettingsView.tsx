@@ -14,6 +14,7 @@ import { PhoneSyncSection } from "./settings/PhoneSync";
 import { LibraryFoldersSection } from "./settings/LibraryFolders";
 import { RecentlyDeletedSection } from "./settings/RecentlyDeleted";
 import { UpdatesSection } from "./settings/Updates";
+import { AndroidUpdatesSection } from "./settings/AndroidUpdates";
 import { VisualSettings } from "./settings/Visual";
 
 type Tab = "general" | "visual";
@@ -138,6 +139,7 @@ export function SettingsView({ section }: { section?: "sync" | "library" }) {
         <VisualSettings settings={settings} />
       ) : (
         <>
+          {isMobile && <AndroidUpdatesSection />}
           {/* Android picks the output itself (speaker, headphones, Bluetooth). */}
           {!isMobile && (
           <Section

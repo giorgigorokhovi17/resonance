@@ -242,6 +242,54 @@ pub fn rank(r: &TrackRef, responses: &[RawResponse]) -> Vec<Found> {
     out
 }
 
+pub struct SoulseekMatches {
+    pub query: String,
+    pub files: Vec<Found>,
+    pub error: Option<String>,
+}
+
+/// Search the same way for a song link and a missing playlist entry.
+pub fn search_soulseek(
+    slsk: &Soulseek,
+    reference: &TrackRef,
+    queries: &[String],
+    cancel: Option<&Arc<AtomicBool>>,
+) -> SoulseekMatches {
+    let mut result = SoulseekMatches { query: String::new(), files: Vec::new(), error: None };
+    let mut answers = Vec::new();
+    let cancelled = || cancel.is_some_and(|flag| flag.load(Ordering::Relaxed));
+    let mut try_query = |query: &str, result: &mut SoulseekMatches| {
+        result.query = query.to_string();
+        match slsk.search_collect(query, SEARCH_WINDOW, cancel.cloned()) {
+            Ok(found) => {
+                answers.extend(found);
+                result.files = rank(reference, &answers);
+            }
+            Err(e) => result.error = Some(e),
+        }
+    };
+    for query in queries {
+        if cancelled() {
+            break;
+        }
+        try_query(query, &mut result);
+        // A broader search is still worthwhile when the first one only found MP3s.
+        if result.error.is_some() || result.files.iter().any(|f| f.format == "FLAC") || cancelled() {
+            break;
+        }
+        std::thread::sleep(BETWEEN_SEARCHES);
+    }
+    if result.files.is_empty() && result.error.is_none() && !cancelled() {
+        // Soulseek splits words on apostrophes, but some files leave the apostrophe out.
+        if let Some(alt) = queries.first().filter(|q| q.contains('\'')).map(|q| q.replace('\'', "")) {
+            if alt.chars().count() >= 3 && !queries.contains(&alt) {
+                try_query(&alt, &mut result);
+            }
+        }
+    }
+    result
+}
+
 fn wanted_has_no_dash(title: &str) -> bool {
     !parse_title(title).main.contains(" - ")
 }
@@ -417,27 +465,11 @@ impl Finder {
                 *me.current.lock() = Some((k.clone(), song_cancel.clone()));
                 me.set(playlist_id, result.clone(), i, total, true);
                 let use_slsk = mode == FindMode::SoulseekFirst && slsk.status().state == ConnState::SignedIn;
-                for q in qs.iter().filter(|_| use_slsk) {
-                    result.query = q.clone();
-                    if song_cancel.load(Ordering::Relaxed) {
-                        break;
-                    }
-                    match slsk.search_collect(q, SEARCH_WINDOW, Some(song_cancel.clone())) {
-                        Ok(answers) => {
-                            result.files = rank(&r, &answers);
-                            if !result.files.is_empty() {
-                                break;
-                            }
-                        }
-                        Err(e) => {
-                            result.error = Some(e);
-                            break;
-                        }
-                    }
-                    if cancel.load(Ordering::Relaxed) {
-                        break;
-                    }
-                    std::thread::sleep(BETWEEN_SEARCHES);
+                if use_slsk {
+                    let matches = search_soulseek(&slsk, &r, &qs, Some(&song_cancel));
+                    result.query = matches.query;
+                    result.files = matches.files;
+                    result.error = matches.error;
                 }
                 // Not on Soulseek (or not looking there): YouTube, when it's on.
                 let yt = youtube.as_ref().filter(|y| y.ready());
