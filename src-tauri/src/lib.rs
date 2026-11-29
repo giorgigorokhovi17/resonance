@@ -538,6 +538,8 @@ pub fn run() {
             sources::commands::slsk_update_settings,
             sources::commands::check_link,
             sources::commands::import_link,
+            sources::commands::read_song_link,
+            sources::commands::find_song_link,
             sources::commands::find_missing,
             sources::commands::find_better_copies,
             sources::commands::stop_find,

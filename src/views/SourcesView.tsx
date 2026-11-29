@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { openLinkImport } from "../components/LinkImportDialog";
 import { ViewHeader } from "../components/ViewHeader";
 import { SoulseekPanel } from "./SoulseekPanel";
+import { SongLinkImport } from "./SongLinkImport";
 import { YouTubePanel } from "./YouTubePanel";
 
 /**
@@ -15,6 +16,16 @@ export function SourcesView() {
       <div className="mx-auto max-w-3xl">
         <ViewHeader title="Sources" subtitle="Get music and playlists in from other places." />
         <div className="space-y-4 px-8">
+          <SourceCard
+            icon={<Link2 size={20} />}
+            name="Import song from link"
+            kind="Recommended"
+            body="Paste a YouTube or YouTube Music link. Undertone looks for a high-quality copy on Soulseek first."
+            live
+          >
+            <SongLinkImport />
+          </SourceCard>
+
           <SourceCard
             icon={<Download size={20} />}
             name="Soulseek"
@@ -46,7 +57,7 @@ export function SourcesView() {
               onClick={openLinkImport}
               className="accent-gradient text-on-accent inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[12.5px] font-semibold"
             >
-              <Link2 size={14} /> Import from link
+              <Link2 size={14} /> Import playlist from link
             </button>
           </SourceCard>
 

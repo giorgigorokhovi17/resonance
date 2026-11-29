@@ -349,54 +349,56 @@ export function EqView() {
     }
   };
 
-  const isSaved = !!eq.presetName && presets.some((p) => p.name === eq.presetName);
+  const isSaved = presets.some((p) => p.name === eq.presetName);
+  const builtinProfiles = BUILTIN_PRESETS.filter((p) => !presets.some((saved) => saved.name === p.presetName));
+  const activeProfile = isSaved || builtinProfiles.some((p) => p.presetName === eq.presetName) ? eq.presetName ?? "" : "";
 
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-6xl space-y-5 px-8 py-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
+          <div className="min-w-0 flex-[1_1_20rem]">
             <h1 className="font-display text-[28px] font-semibold">Equalizer</h1>
             <p className="mt-1 text-[12.5px] text-muted">
               10-band parametric EQ, processed in 64-bit float in both output modes.{" "}
               {eq.enabled ? "The signal is not bit-perfect while the EQ is active." : "Bypassed: the signal path stays bit-perfect."}
             </p>
           </div>
-          <label className="flex items-center gap-3 rounded-full bg-panel px-4 py-2 ring-1 ring-line">
-            <span className="text-[13px] font-medium">{eq.enabled ? "EQ on" : "Bypassed"}</span>
-            <Toggle label="Enable equalizer" checked={eq.enabled} onChange={(v) => update({ ...eq, enabled: v })} />
-          </label>
+          <div className="flex min-w-0 max-w-full flex-wrap items-end gap-3">
+            <label className="grid w-72 max-w-full min-w-0 gap-1 text-[12px] font-medium text-muted">
+              <span>EQ profile</span>
+              <select
+                value={activeProfile}
+                onChange={(e) => loadPreset(e.target.value)}
+                className="h-9 min-w-0 w-full rounded-full bg-panel px-4 text-[13px] text-fg outline-none ring-1 ring-line focus:ring-accent"
+              >
+                <option value="" disabled>Custom EQ</option>
+                {presets.length > 0 && (
+                  <optgroup label="Saved profiles">
+                    {presets.map((p) => (
+                      <option key={p.name} value={p.name}>{p.name}</option>
+                    ))}
+                  </optgroup>
+                )}
+                {builtinProfiles.length > 0 && (
+                  <optgroup label="Built-in">
+                    {builtinProfiles.map((p) => (
+                      <option key={p.presetName!} value={p.presetName!}>{p.presetName}</option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
+            </label>
+            <label className="flex h-9 items-center gap-3 rounded-full bg-panel px-4 ring-1 ring-line">
+              <span className="text-[13px] font-medium">{eq.enabled ? "EQ on" : "Bypassed"}</span>
+              <Toggle label="Enable equalizer" checked={eq.enabled} onChange={(v) => update({ ...eq, enabled: v })} />
+            </label>
+          </div>
         </div>
 
         <HeadphoneFinder onApply={applyHeadphoneEq} />
 
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={eq.presetName ?? ""}
-            onChange={(e) => loadPreset(e.target.value)}
-            aria-label="Preset"
-            className="h-9 min-w-[220px] rounded-full bg-panel px-4 text-[13px] outline-none ring-1 ring-line focus:ring-accent"
-          >
-            <option value="" disabled>
-              Custom
-            </option>
-            <optgroup label="Built-in">
-              {BUILTIN_PRESETS.map((p) => (
-                <option key={p.presetName!} value={p.presetName!}>
-                  {p.presetName}
-                </option>
-              ))}
-            </optgroup>
-            {presets.length > 0 && (
-              <optgroup label="Saved">
-                {presets.map((p) => (
-                  <option key={p.name} value={p.name}>
-                    {p.name}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-          </select>
           <SecondaryButton onClick={savePreset}>
             <Save size={15} /> Save preset
           </SecondaryButton>

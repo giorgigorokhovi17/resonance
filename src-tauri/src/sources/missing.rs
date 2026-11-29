@@ -1,4 +1,4 @@
-//! Finding songs you don't have on Soulseek, for imported playlists.
+//! Finding songs you don't have on Soulseek, from playlist entries or a single song link.
 //!
 //! For each missing reference: search Soulseek (artist + title + version words, then title +
 //! version words), judge every file in the answers with the playlist matcher's own normalisation,
@@ -387,6 +387,54 @@ pub fn rank(r: &TrackRef, responses: &[RawResponse]) -> Vec<Found> {
     out
 }
 
+pub(super) struct SoulseekMatches {
+    pub query: String,
+    pub files: Vec<Found>,
+    pub error: Option<String>,
+}
+
+/// Search the same way for a song link and a missing playlist entry.
+pub(super) fn search_soulseek(
+    slsk: &Soulseek,
+    reference: &TrackRef,
+    queries: &[String],
+    cancel: Option<&Arc<AtomicBool>>,
+) -> SoulseekMatches {
+    let mut result = SoulseekMatches { query: String::new(), files: Vec::new(), error: None };
+    let mut answers = Vec::new();
+    let cancelled = || cancel.is_some_and(|flag| flag.load(Ordering::Relaxed));
+    let mut try_query = |query: &str, result: &mut SoulseekMatches| {
+        result.query = query.to_string();
+        match slsk.search_collect(query, SEARCH_WINDOW, cancel.cloned()) {
+            Ok(found) => {
+                answers.extend(found);
+                result.files = rank(reference, &answers);
+            }
+            Err(e) => result.error = Some(e),
+        }
+    };
+    for query in queries {
+        if cancelled() {
+            break;
+        }
+        try_query(query, &mut result);
+        // A broader search is still worthwhile when the first one only found MP3s.
+        if result.error.is_some() || result.files.iter().any(|f| f.format == "FLAC") || cancelled() {
+            break;
+        }
+        std::thread::sleep(BETWEEN_SEARCHES);
+    }
+    if result.files.is_empty() && result.error.is_none() && !cancelled() {
+        // Soulseek splits words on apostrophes, but some files leave the apostrophe out.
+        if let Some(alt) = queries.first().filter(|q| q.contains('\'')).map(|q| q.replace('\'', "")) {
+            if alt.chars().count() >= 3 && !queries.contains(&alt) {
+                try_query(&alt, &mut result);
+            }
+        }
+    }
+    result
+}
+
 fn wanted_has_no_dash(title: &str) -> bool {
     !parse_title(title).main.contains(" - ")
 }
@@ -562,46 +610,11 @@ impl Finder {
                 *me.current.lock() = Some((k.clone(), song_cancel.clone()));
                 me.set(playlist_id, result.clone(), i, total, true);
                 let use_slsk = mode == FindMode::SoulseekFirst && slsk.status().state == ConnState::SignedIn;
-                let mut all_answers: Vec<RawResponse> = Vec::new();
-                let try_query = |q: &str, result: &mut FindResult, all_answers: &mut Vec<RawResponse>| -> bool {
-                    result.query = q.to_string();
-                    if song_cancel.load(Ordering::Relaxed) {
-                        return false;
-                    }
-                    match slsk.search_collect(q, SEARCH_WINDOW, Some(song_cancel.clone())) {
-                        Ok(answers) => {
-                            all_answers.extend(answers);
-                            result.files = rank(&r, all_answers);
-                            true
-                        }
-                        Err(e) => {
-                            result.error = Some(e);
-                            false
-                        }
-                    }
-                };
-                for q in qs.iter().filter(|_| use_slsk) {
-                    if !try_query(q, &mut result, &mut all_answers) {
-                        break;
-                    }
-                    // Stop as soon as we have a FLAC; if only MP3s came back, try the broader
-                    // query too in case a lossless copy turns up.
-                    if result.files.iter().any(|f| f.format == "FLAC") {
-                        break;
-                    }
-                    if cancel.load(Ordering::Relaxed) {
-                        break;
-                    }
-                    std::thread::sleep(BETWEEN_SEARCHES);
-                }
-                // If nothing turned up and the query had an apostrophe ("can't"), also try
-                // without apostrophes ("cant") for files named without punctuation.
-                if use_slsk && result.files.is_empty() && result.error.is_none() && !cancel.load(Ordering::Relaxed) {
-                    if let Some(alt) = qs.first().filter(|q| q.contains('\'')).map(|q| q.replace('\'', "")) {
-                        if alt.chars().count() >= 3 && !qs.contains(&alt) {
-                            let _ = try_query(&alt, &mut result, &mut all_answers);
-                        }
-                    }
+                if use_slsk {
+                    let matches = search_soulseek(&slsk, &r, &qs, Some(&song_cancel));
+                    result.query = matches.query;
+                    result.files = matches.files;
+                    result.error = matches.error;
                 }
                 // Not on Soulseek (or not looking there): YouTube, when it's on.
                 let yt = youtube.as_ref().filter(|y| y.ready());
