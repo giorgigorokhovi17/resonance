@@ -1,5 +1,6 @@
 import { ArrowDownToLine, BarChart3, ChevronLeft, ChevronRight, Download, FolderTree, Heart, ListMusic, ListOrdered, Menu, Music2, Pause, Play, RefreshCw, Search, Settings2, SkipForward, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useMiniPlayerSwipe } from "../hooks/useMiniPlayerSwipe";
 import { api } from "../lib/api";
 import { displayArtist } from "../lib/format";
 import { useLiveCover, useLiveMotion } from "../store/library";
@@ -82,10 +83,23 @@ function MiniProgress() {
   );
 }
 
-/** The song playing, above the tabs. Tap it for the full player. */
+function skipMiniPlayerTrack(direction: -1 | 1): boolean {
+  const { status, queue, pushToast } = usePlayer.getState();
+  const uid = status?.currentUid ?? queue.currentUid;
+  const index = queue.items.findIndex((item) => item.uid === uid);
+  const wraps = direction < 0 ? queue.repeat === "all" : queue.repeat !== "off";
+  if (index < 0 || queue.items.length < 2 || (!queue.items[index + direction] && !wraps)) return false;
+  const action = direction < 0 ? api.previous(true) : api.next();
+  action.catch((e) => pushToast("error", String(e)));
+  return true;
+}
+
+/** The song playing, above the tabs. Tap to open the full player or swipe to skip. */
 export function MiniPlayer({ color }: { color: string | null }) {
   const track = usePlayer((s) => s.status?.track ?? s.queue.items.find((i) => i.uid === s.queue.currentUid)?.track ?? null);
   const playing = usePlayer((s) => s.status?.state === "playing");
+  const uid = usePlayer((s) => s.status?.currentUid ?? s.queue.currentUid);
+  const { content, handlers } = useMiniPlayerSwipe(uid + ":" + (track?.path ?? ""), skipMiniPlayerTrack);
   const coverId = useLiveCover(track);
   const motionId = useLiveMotion(track);
   const setNowPlaying = useUi((s) => s.setNowPlaying);
@@ -93,17 +107,19 @@ export function MiniPlayer({ color }: { color: string | null }) {
   if (!track) return null;
   return (
     <div className="shrink-0 px-3 pb-2 pt-1">
-      <div className="mobile-player-card relative flex h-[64px] items-center gap-0.5 overflow-hidden rounded-2xl pr-1 ring-1 ring-line"
-        style={color ? { "--player-color": color } as CSSProperties : undefined}>
-        <button aria-label="Open now playing" onClick={() => setNowPlaying(true)} className="flex h-full min-w-0 flex-1 items-center gap-3 pl-2 text-left active:bg-hover">
-          <span className="shrink-0">
-            <Cover key={track.path} coverId={coverId} motionId={motionId} motion="tile" className="mobile-cover-in h-11 w-11" rounded="rounded-lg" iconSize={18} />
-          </span>
-          <span className="block min-w-0 flex-1">
-            <span className="block truncate text-[14px] font-bold">{track.title}</span>
-            <span className="flex min-w-0 items-center gap-2">
-              <span className="min-w-0 truncate text-[12.5px] text-muted">{displayArtist(track)}</span>
-              {showQuality && <Quality t={track} />}
+      <div className="mobile-player-card relative flex h-[64px] touch-pan-y touch-pinch-zoom select-none items-center gap-0.5 overflow-hidden rounded-2xl pr-1 ring-1 ring-line"
+        style={color ? { "--player-color": color } as CSSProperties : undefined} {...handlers}>
+        <button aria-label="Open now playing" onClick={() => setNowPlaying(true)} className="h-full min-w-0 flex-1 overflow-hidden text-left active:bg-hover">
+          <span ref={content} className="flex h-full min-w-0 items-center gap-3 pl-2">
+            <span className="shrink-0">
+              <Cover key={track.path} coverId={coverId} motionId={motionId} motion="tile" className="mobile-cover-in h-11 w-11" rounded="rounded-lg" iconSize={18} />
+            </span>
+            <span className="block min-w-0 flex-1">
+              <span className="block truncate text-[14px] font-bold">{track.title}</span>
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="min-w-0 truncate text-[12.5px] text-muted">{displayArtist(track)}</span>
+                {showQuality && <Quality t={track} />}
+              </span>
             </span>
           </span>
         </button>

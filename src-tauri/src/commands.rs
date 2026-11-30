@@ -152,8 +152,9 @@ pub fn next_track(state: State<'_, AppState>) {
 }
 
 #[tauri::command]
-pub fn previous_track(state: State<'_, AppState>) {
-    state.engine.send(Command::Previous);
+pub fn previous_track(state: State<'_, AppState>, skip_restart: Option<bool>) {
+    let command = if skip_restart.unwrap_or(false) { Command::SkipBackward } else { Command::Previous };
+    state.engine.send(command);
 }
 
 #[tauri::command]
