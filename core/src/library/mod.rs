@@ -155,7 +155,7 @@ impl Library {
     }
 
     pub fn remove_folder(&self, id: i64) -> Result<()> {
-        db::remove_folder(&self.db.lock(), id)
+        db::remove_folder(&mut self.db.lock(), id)
     }
 
     fn scan_worker(self: Arc<Self>, rx: Receiver<ScanRequest>, events: EventSink) {
@@ -177,16 +177,21 @@ impl Library {
                     continue;
                 }
             };
-            let targets: Vec<Folder> = folders.into_iter().filter(|f| all || ids.contains(&f.id)).collect();
-            if targets.is_empty() {
+            let mut targets = folders.iter().filter(|f| all || ids.contains(&f.id)).peekable();
+            if targets.peek().is_none() {
                 continue;
             }
             self.scanning.store(true, Ordering::Relaxed);
             events(LibraryEvent::ScanStarted);
             let mut total = ScanSummary::default();
             let progress = |p: ScanProgress| events(LibraryEvent::Progress(p));
-            for folder in &targets {
-                match scan::scan_folder(&self.db, &self.covers, folder, force, &progress) {
+            for folder in targets {
+                let root = Path::new(&folder.path);
+                let overlapping = folders.iter().filter(|other| {
+                    let path = Path::new(&other.path);
+                    other.id != folder.id && (root.starts_with(path) || path.starts_with(root))
+                });
+                match scan::scan_folder(&self.db, &self.covers, folder, overlapping, force, &progress) {
                     Ok(s) => total.merge(&s),
                     Err(e) => {
                         log::error!("scan of {} failed: {e}", folder.path);
@@ -235,7 +240,7 @@ impl Library {
                     if !relevant {
                         continue;
                     }
-                    if let Some((id, _)) = roots.iter().find(|(_, r)| p.starts_with(r)) {
+                    for (id, _) in roots.iter().filter(|(_, r)| p.starts_with(r)) {
                         if !hit.contains(id) {
                             hit.push(*id);
                         }
@@ -263,6 +268,48 @@ impl Library {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn overlapping_roots_do_not_report_old_tracks_as_new() {
+        let dir = tempfile::tempdir().unwrap();
+        let music = dir.path().join("Music");
+        let synced = music.join("Synced");
+        std::fs::create_dir_all(&synced).unwrap();
+        // A short PCM WAV and a file with no readable audio properties.
+        let mut wav = Vec::from(&b"RIFF\xa4\x3e\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00\x40\x1f\x00\x00\x80\x3e\x00\x00\x02\x00\x10\x00data\x80\x3e\x00\x00"[..]);
+        wav.resize(44 + 16_000, 0);
+        std::fs::write(synced.join("Song.wav"), wav).unwrap();
+        std::fs::write(synced.join("Unknown duration.wav"), b"no audio properties").unwrap();
+
+        let (tx, rx) = unbounded();
+        let events = Arc::new(move |event| {
+            if let LibraryEvent::Finished(summary) = event {
+                let _ = tx.send(summary);
+            }
+        });
+        let lib = Library::open(&dir.path().join("db"), dir.path().join("covers"), dir.path().join("media"), events).unwrap();
+        let finished = || rx.recv_timeout(Duration::from_secs(10)).unwrap();
+
+        let child = lib.add_folder(&synced.to_string_lossy()).unwrap();
+        assert_eq!(finished().added, 2);
+        let original_ids: HashSet<_> = lib.tracks().unwrap().into_iter().map(|t| t.id).collect();
+        let parent = lib.add_folder(&music.to_string_lossy()).unwrap();
+        assert!(!finished().changed());
+        for _ in 0..2 {
+            lib.request_scan(ScanRequest::All { force: false });
+            assert!(!finished().changed());
+        }
+        lib.request_scan(ScanRequest::All { force: true });
+        let manual = finished();
+        assert_eq!((manual.added, manual.updated, manual.removed), (0, 2, 0));
+
+        lib.remove_folder(child).unwrap();
+        let remaining = lib.folders().unwrap();
+        assert_eq!((remaining[0].id, remaining[0].track_count), (parent, 2));
+        assert_eq!(lib.tracks().unwrap().into_iter().map(|t| t.id).collect::<HashSet<_>>(), original_ids);
+        lib.request_scan(ScanRequest::All { force: false });
+        assert!(!finished().changed());
+    }
 
     #[test]
     fn startup_sweep_removes_orphaned_media() {

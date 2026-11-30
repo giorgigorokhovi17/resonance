@@ -64,10 +64,11 @@ fn dir_of(path: &str) -> String {
 }
 
 /// Scan one library root. Only new or modified files (size/mtime) are re-read unless `force`.
-pub fn scan_folder(
+pub(super) fn scan_folder<'a>(
     conn: &Mutex<rusqlite::Connection>,
     covers: &CoverCache,
     folder: &Folder,
+    overlapping: impl IntoIterator<Item = &'a Folder>,
     force: bool,
     progress: &(dyn Fn(ScanProgress) + Sync),
 ) -> Result<ScanSummary> {
@@ -100,18 +101,31 @@ pub fn scan_folder(
         .collect();
     summary.total = files.len();
 
-    let existing = db::existing_for_folder(&conn.lock(), folder.id)?;
     let seen: HashSet<&str> = files.iter().map(|f| f.path.as_str()).collect();
-    let removed: Vec<i64> = existing
-        .iter()
-        .filter(|(p, _)| !seen.contains(p.as_str()))
-        .map(|(_, e)| e.id)
-        .collect();
+    let (existing, removed) = {
+        let conn = conn.lock();
+        let mut existing = db::existing_for_folder(&conn, folder.id)?;
+        let removed: Vec<i64> = existing
+            .iter()
+            .filter(|(p, _)| !seen.contains(p.as_str()))
+            .map(|(_, e)| e.id)
+            .collect();
+        // Keep the original owner of tracks found through more than one root. Only that root
+        // checks for removals, but every scan can reuse the track's stored metadata.
+        for other in overlapping {
+            existing.extend(
+                db::existing_for_folder(&conn, other.id)?
+                    .into_iter()
+                    .filter(|(p, _)| seen.contains(p.as_str())),
+            );
+        }
+        (existing, removed)
+    };
     let to_read: Vec<&FileStat> = files
         .iter()
         .filter(|f| match existing.get(&f.path) {
             // Also retry files that previously yielded no duration (unreadable tags).
-            Some(e) => force || e.size != f.size || e.mtime != f.mtime || e.duration <= 0.0,
+            Some(e) => (force && e.folder_id == folder.id) || e.size != f.size || e.mtime != f.mtime || e.duration <= 0.0,
             None => true,
         })
         .collect();
@@ -205,10 +219,19 @@ pub fn scan_folder(
     // 4. Persist.
     progress(ScanProgress { phase: "saving", done: 0, total: read.len(), folder: folder.path.clone() });
     for (t, _) in &read {
-        if existing.contains_key(&t.path) {
-            summary.updated += 1;
-        } else {
-            summary.added += 1;
+        match existing.get(&t.path) {
+            None => summary.added += 1,
+            Some(e)
+                if (force && e.folder_id == folder.id)
+                    || e.size != t.file_size
+                    || e.mtime != t.mtime
+                    || e.duration != t.duration
+                    || e.cover_id != t.cover_id =>
+            {
+                summary.updated += 1;
+            }
+            // Retrying an unchanged file with unknown duration isn't a library update.
+            Some(_) => {}
         }
     }
     {

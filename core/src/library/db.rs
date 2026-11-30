@@ -275,8 +275,24 @@ pub fn add_folder(conn: &Connection, path: &str) -> Result<i64> {
     Ok(conn.query_row("SELECT id FROM folders WHERE path = ?1", params![path], |r| r.get(0))?)
 }
 
-pub fn remove_folder(conn: &Connection, id: i64) -> Result<()> {
-    conn.execute("DELETE FROM folders WHERE id = ?1", params![id])?;
+pub fn remove_folder(conn: &mut Connection, id: i64) -> Result<()> {
+    let tx = conn.transaction()?;
+    let roots: Vec<Folder> = folders(&tx)?.into_iter().filter(|folder| folder.id != id).collect();
+    if !roots.is_empty() {
+        let mut move_track = tx.prepare("UPDATE tracks SET folder_id = ?1 WHERE id = ?2")?;
+        for (path, track) in existing_for_folder(&tx, id)? {
+            let path = Path::new(&path);
+            if let Some(root) = roots
+                .iter()
+                .filter(|folder| path.starts_with(&folder.path))
+                .max_by_key(|folder| Path::new(&folder.path).components().count())
+            {
+                move_track.execute(params![root.id, track.id])?;
+            }
+        }
+    }
+    tx.execute("DELETE FROM folders WHERE id = ?1", params![id])?;
+    tx.commit()?;
     Ok(())
 }
 
@@ -426,6 +442,7 @@ pub fn track_by_path(conn: &Connection, path: &str) -> Result<Option<Track>> {
 
 pub struct Existing {
     pub id: i64,
+    pub folder_id: i64,
     pub size: u64,
     pub mtime: i64,
     pub dir: String,
@@ -443,6 +460,7 @@ pub fn existing_for_folder(conn: &Connection, folder_id: i64) -> Result<HashMap<
             r.get::<_, String>(0)?,
             Existing {
                 id: r.get(1)?,
+                folder_id,
                 size: r.get::<_, i64>(2)? as u64,
                 mtime: r.get(3)?,
                 dir: r.get(4)?,
@@ -459,6 +477,7 @@ pub fn existing_for_folder(conn: &Connection, folder_id: i64) -> Result<HashMap<
     Ok(map)
 }
 
+/// Updating a track through an overlapping root keeps its original folder and track ID.
 pub fn upsert_tracks(conn: &mut Connection, folder_id: i64, tracks: &[(Track, String)]) -> Result<()> {
     let tx = conn.transaction()?;
     {
@@ -469,7 +488,7 @@ pub fn upsert_tracks(conn: &mut Connection, folder_id: i64, tracks: &[(Track, St
              VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20,
                 ?21, ?22, ?23, ?24, ?25, ?26, ?27)
              ON CONFLICT(path) DO UPDATE SET
-                folder_id = excluded.folder_id, dir = excluded.dir, title = excluded.title,
+                dir = excluded.dir, title = excluded.title,
                 artist = excluded.artist, album = excluded.album, album_artist = excluded.album_artist,
                 genre = excluded.genre, year = excluded.year, track_no = excluded.track_no,
                 disc_no = excluded.disc_no, duration = excluded.duration, sample_rate = excluded.sample_rate,
