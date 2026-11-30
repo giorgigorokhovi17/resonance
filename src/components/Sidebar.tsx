@@ -1,3 +1,4 @@
+import { isMicrosoftStore } from "../lib/edition";
 import { ArrowDownToLine, BarChart3, Download, FolderTree, Heart, House, LayoutGrid, ListMusic, ListOrdered, Music2, Plus, Settings2, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 import { api } from "../lib/api";
@@ -100,14 +101,16 @@ function BottomBar() {
         Donate me
       </button>
       <div className="flex items-center gap-1">
-        <IconItem
-          icon={<ArrowDownToLine size={18} />}
-          label={badge > 0 ? `Downloads (${badge} active)` : "Downloads"}
-          active={downloadsOpen}
-          onClick={toggleDownloads}
-          badge={badge}
-          target
-        />
+        {!isMicrosoftStore && (
+          <IconItem
+            icon={<ArrowDownToLine size={18} />}
+            label={badge > 0 ? `Downloads (${badge} active)` : "Downloads"}
+            active={downloadsOpen}
+            onClick={toggleDownloads}
+            badge={badge}
+            target
+          />
+        )}
         <IconItem icon={<ListOrdered size={18} />} label="Queue" active={on("queue")} onClick={() => setView({ kind: "queue" })} />
         <IconItem icon={<SlidersHorizontal size={18} />} label="Equalizer" active={on("eq")} onClick={() => setView({ kind: "eq" })} />
         <IconItem icon={<Settings2 size={18} />} label="Settings" active={on("settings")} onClick={() => setView({ kind: "settings" })} />
@@ -144,7 +147,7 @@ export function Sidebar() {
           }
         />
         <NavItem icon={<FolderTree size={18} />} label="Folders" view={{ kind: "folders" }} match={["folders"]} />
-        <NavItem icon={<Download size={18} />} label="Sources" view={{ kind: "sources" }} match={["sources"]} />
+        {!isMicrosoftStore && <NavItem icon={<Download size={18} />} label="Sources" view={{ kind: "sources" }} match={["sources"]} />}
         <NavItem icon={<BarChart3 size={18} />} label="Your stats" view={{ kind: "stats" }} match={["stats"]} />
       </div>
 

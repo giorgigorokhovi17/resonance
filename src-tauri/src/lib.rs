@@ -36,12 +36,16 @@ pub struct AppState {
     pub library: Arc<Library>,
     pub queue_dirty: Arc<AtomicBool>,
     pub queue_file: PathBuf,
+    #[cfg(not(feature = "microsoft-store"))]
     pub soulseek: Arc<sources::soulseek::Soulseek>,
     /// Finds songs missing from imported playlists on Soulseek.
+    #[cfg(not(feature = "microsoft-store"))]
     pub finder: Arc<sources::missing::Finder>,
     /// "Other versions" searches for one missing song.
+    #[cfg(not(feature = "microsoft-store"))]
     pub versions: Arc<sources::versions::Versions>,
     /// YouTube downloads through yt-dlp (off until turned on).
+    #[cfg(not(feature = "microsoft-store"))]
     pub youtube: Arc<sources::youtube::YouTube>,
     /// Listening history for the stats page.
     pub plays: Arc<library::stats::PlayTracker>,
@@ -153,7 +157,12 @@ pub fn run() {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info,symphonia=warn,lofty=error"))
         .init();
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // The Store services its own packages. GitHub builds use the signed feed in tauri.conf.json.
+    #[cfg(not(feature = "microsoft-store"))]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+
+    builder
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             show_main(app);
             let paths = path_args(&args);
@@ -162,8 +171,6 @@ pub fn run() {
             }
         }))
         .plugin(tauri_plugin_dialog::init())
-        // Signed auto-updates from the GitHub Releases feed in tauri.conf.json.
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .plugin(hotkeys::plugin())
         // Album art is served from the local cache through a custom protocol (no network).
@@ -371,41 +378,61 @@ pub fn run() {
                 })?;
             }
 
-            // Soulseek stays offline until the user signs in (or saved a sign-in earlier).
-            let soulseek = sources::soulseek::Soulseek::new(app.handle().clone(), &app.config().identifier);
-            soulseek.sign_in_saved(s.soulseek.clone());
-            // A finished download that was found for an imported playlist entry replaces that
-            // entry in every playlist that has it (recorded as the user's choice). One found to
-            // replace a YouTube download takes that file's place the same way; the file stays.
-            {
-                let (lib, handle) = (library.clone(), app.handle().clone());
-                soulseek.set_on_linked_done(Arc::new(move |key, path| {
-                    let path = path.to_string_lossy().to_string();
-                    let linked = match key.strip_prefix(sources::missing::UPGRADE_KEY) {
-                        Some(old) => library::db::replace_in_playlists(&mut lib.db.lock(), old, &path),
-                        None => library::interchange::decide(&mut lib.db.lock(), &key, "accept", Some(&path)),
-                    };
-                    match linked {
-                        Ok(_) => {
-                            let _ = handle.emit("playlists:changed", ());
+            #[cfg(not(feature = "microsoft-store"))]
+            let (soulseek, finder, youtube) = {
+                // Soulseek stays offline until the user signs in (or saved a sign-in earlier).
+                let soulseek = sources::soulseek::Soulseek::new(app.handle().clone(), &app.config().identifier);
+                soulseek.sign_in_saved(s.soulseek.clone());
+                // A finished download that was found for an imported playlist entry replaces that
+                // entry in every playlist that has it (recorded as the user's choice). One found to
+                // replace a YouTube download takes that file's place the same way; the file stays.
+                {
+                    let (lib, handle) = (library.clone(), app.handle().clone());
+                    soulseek.set_on_linked_done(Arc::new(move |key, path| {
+                        let path = path.to_string_lossy().to_string();
+                        let linked = match key.strip_prefix(sources::missing::UPGRADE_KEY) {
+                            Some(old) => library::db::replace_in_playlists(&mut lib.db.lock(), old, &path),
+                            None => library::interchange::decide(&mut lib.db.lock(), &key, "accept", Some(&path)),
+                        };
+                        match linked {
+                            Ok(_) => {
+                                let _ = handle.emit("playlists:changed", ());
+                            }
+                            Err(e) => log::warn!("could not link {path} to its playlist entry: {e:#}"),
                         }
-                        Err(e) => log::warn!("could not link {path} to its playlist entry: {e:#}"),
-                    }
-                }));
-            }
-            let finder = sources::missing::Finder::new(app.handle().clone());
-            let youtube = sources::youtube::YouTube::new(app.handle().clone(), cache_dir.join("tools"), s.youtube.enabled);
-            soulseek.set_youtube(youtube.clone());
-            if s.youtube.enabled {
-                youtube.set_enabled(true);
-            }
+                    }));
+                }
+                let finder = sources::missing::Finder::new(app.handle().clone());
+                let youtube = sources::youtube::YouTube::new(app.handle().clone(), cache_dir.join("tools"), s.youtube.enabled);
+                soulseek.set_youtube(youtube.clone());
+                if s.youtube.enabled {
+                    youtube.set_enabled(true);
+                }
+                (soulseek, finder, youtube)
+            };
 
             let sleep = sleep::SleepTimer::new(engine.clone(), app.handle().clone());
             island::set_click_through(s.island_options.click_through);
             if s.island {
                 island::open(app.handle());
             }
-            app.manage(AppState { engine, settings, library, queue_dirty, queue_file, soulseek, finder, versions: Default::default(), youtube, plays, sleep });
+            app.manage(AppState {
+                engine,
+                settings,
+                library,
+                queue_dirty,
+                queue_file,
+                #[cfg(not(feature = "microsoft-store"))]
+                soulseek,
+                #[cfg(not(feature = "microsoft-store"))]
+                finder,
+                #[cfg(not(feature = "microsoft-store"))]
+                versions: Default::default(),
+                #[cfg(not(feature = "microsoft-store"))]
+                youtube,
+                plays,
+                sleep,
+            });
 
             // Registering waits on the main thread, which is busy here.
             let handle = app.handle().clone();
@@ -520,33 +547,61 @@ pub fn run() {
             commands::loved_entries,
             commands::export_backup,
             commands::import_backup,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::slsk_status,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::slsk_sign_in,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::slsk_sign_out,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::slsk_reconnect,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::yt_status,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::yt_set_enabled,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::yt_install,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::slsk_search,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::slsk_stop_search,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::slsk_downloads,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::slsk_download,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::slsk_cancel,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::slsk_retry,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::slsk_clear_finished,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::slsk_settings,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::slsk_update_settings,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::check_link,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::import_link,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::read_song_link,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::find_song_link,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::find_missing,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::find_better_copies,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::stop_find,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::skip_find,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::find_results,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::download_found,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::find_versions,
+            #[cfg(not(feature = "microsoft-store"))]
             sources::commands::cancel_versions,
         ])
         .build(tauri::generate_context!())

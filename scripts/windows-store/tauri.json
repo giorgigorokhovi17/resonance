@@ -1,0 +1,17 @@
+{
+  "identifier": "app.resonance.player.store",
+  "build": {
+    "beforeBuildCommand": "corepack pnpm build --mode microsoft-store --outDir dist-store",
+    "features": [
+      "microsoft-store"
+    ],
+    "frontendDist": "../dist-store"
+  },
+  "plugins": {
+    "updater": null
+  },
+  "bundle": {
+    "active": false,
+    "createUpdaterArtifacts": false
+  }
+}

@@ -1,3 +1,4 @@
+import { isMicrosoftStore } from "../lib/edition";
 import { open } from "@tauri-apps/plugin-dialog";
 import { EyeOff, FileInput, Link2, Play, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -139,9 +140,11 @@ export function PlaylistsView() {
         subtitle={`${playlists.length} playlist${playlists.length === 1 ? "" : "s"}`}
         actions={
           <>
-            <SecondaryButton onClick={openLinkImport} title="Spotify, YouTube or Apple Music link">
-              <Link2 size={15} /> Import from link
-            </SecondaryButton>
+            {!isMicrosoftStore && (
+              <SecondaryButton onClick={openLinkImport} title="Spotify, YouTube or Apple Music link">
+                <Link2 size={15} /> Import from link
+              </SecondaryButton>
+            )}
             <SecondaryButton onClick={importPlaylist} title="M3U, PLS, XSPF, WPL or CSV file">
               <FileInput size={15} /> Import file
             </SecondaryButton>

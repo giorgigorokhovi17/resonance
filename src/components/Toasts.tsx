@@ -1,3 +1,4 @@
+import { isMicrosoftStore } from "../lib/edition";
 import { AlertTriangle, Info, X } from "lucide-react";
 import { usePlayer } from "../store/player";
 import { UpdateToast } from "./UpdateToast";
@@ -7,7 +8,7 @@ export function Toasts() {
   const dismiss = usePlayer((s) => s.dismissToast);
   return (
     <div className="pointer-events-none fixed bottom-28 right-5 z-50 flex w-[380px] flex-col gap-2" role="status" aria-live="polite">
-      <UpdateToast />
+      {!isMicrosoftStore && <UpdateToast />}
       {toasts.map((t) => (
         <div
           key={t.id}
