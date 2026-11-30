@@ -1,3 +1,4 @@
+import { isMicrosoftStore } from "../lib/edition";
 import { Download, Globe, Loader2, Play, Plus, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { playTracks } from "../lib/actions";
@@ -170,14 +171,16 @@ export function PlaylistRecommendations({ id }: { id: number }) {
               </div>
               <span className="hidden w-[30%] truncate text-[12px] text-faint lg:block">{s.reason}</span>
               <span className="tabular w-12 shrink-0 text-right text-[12.5px] text-muted">{s.duration > 0 ? fmtTime(s.duration) : ""}</span>
-              <button
-                className={addBtn}
-                disabled={busy === `dz${s.deezerId}`}
-                onClick={() => addOnline(s, true)}
-                title="Add it to this playlist, then search Soulseek or YouTube for it"
-              >
-                <Download size={13} /> Find
-              </button>
+              {!isMicrosoftStore && (
+                <button
+                  className={addBtn}
+                  disabled={busy === `dz${s.deezerId}`}
+                  onClick={() => addOnline(s, true)}
+                  title="Add it to this playlist, then search Soulseek or YouTube for it"
+                >
+                  <Download size={13} /> Find
+                </button>
+              )}
               <button className={addBtn} disabled={busy === `dz${s.deezerId}`} onClick={() => addOnline(s, false)} title="Add it to this playlist as a missing song">
                 <Plus size={13} /> Add
               </button>

@@ -1,3 +1,4 @@
+import { isMicrosoftStore } from "../lib/edition";
 import { open } from "@tauri-apps/plugin-dialog";
 import { ArrowLeft, Ban, Check, ChevronDown, ChevronRight, FileOutput, FileSearch, ListChecks, Play, RotateCcw, SkipForward } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -281,7 +282,7 @@ export function ReviewView({ id }: { id: number }) {
       />
       <div className="mx-auto max-w-5xl space-y-3 px-8 pb-12">
         {error && <p className="text-[13px] text-warn">{error}</p>}
-        {data && (playlist?.source || data.missing.length + data.pending.length > 0) && <SoulseekMissing playlistId={id} items={[...data.missing, ...data.pending]} />}
+        {!isMicrosoftStore && data && (playlist?.source || data.missing.length + data.pending.length > 0) && <SoulseekMissing playlistId={id} items={[...data.missing, ...data.pending]} />}
         {data && data.pending.length === 0 && (
           <div className="flex items-center gap-4 rounded-xl bg-panel/70 p-5 ring-1 ring-line animate-in">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-hover text-ok">

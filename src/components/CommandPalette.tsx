@@ -1,3 +1,4 @@
+import { isMicrosoftStore } from "../lib/edition";
 import {
   BarChart3,
   Download,
@@ -95,7 +96,7 @@ const PAGES: PageDef[] = [
   { id: "tracks", label: "Tracks", keywords: "all songs list", view: { kind: "tracks" }, icon: <Music2 size={16} /> },
   { id: "playlists", label: "Playlists", keywords: "collections", view: { kind: "playlists" }, icon: <ListMusic size={16} /> },
   { id: "folders", label: "Folders", keywords: "files directories", view: { kind: "folders" }, icon: <FolderTree size={16} /> },
-  { id: "sources", label: "Sources", keywords: "soulseek youtube download", view: { kind: "sources" }, icon: <Download size={16} /> },
+  ...(!isMicrosoftStore ? [{ id: "sources", label: "Sources", keywords: "soulseek youtube download", view: { kind: "sources" }, icon: <Download size={16} /> } satisfies PageDef] : []),
   { id: "stats", label: "Your stats", keywords: "listening history", view: { kind: "stats" }, icon: <BarChart3 size={16} /> },
   { id: "queue", label: "Queue", keywords: "up next", view: { kind: "queue" }, icon: <ListOrdered size={16} /> },
   { id: "eq", label: "Equalizer", keywords: "eq bands audio", view: { kind: "eq" }, icon: <SlidersHorizontal size={16} /> },

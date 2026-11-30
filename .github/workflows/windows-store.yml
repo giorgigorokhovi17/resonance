@@ -1,0 +1,78 @@
+name: Windows Store package
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-store.yml'
+      - 'scripts/windows-store/**'
+      - 'src/lib/edition.ts'
+  workflow_dispatch:
+    inputs:
+      package-name:
+        description: Package/Identity/Name from Partner Center
+        type: string
+        required: true
+      publisher:
+        description: Package/Identity/Publisher from Partner Center
+        type: string
+        required: true
+      publisher-display-name:
+        description: Package/Properties/PublisherDisplayName from Partner Center
+        type: string
+        required: true
+      display-name:
+        description: Reserved app name in Partner Center
+        type: string
+        default: Undertone
+
+permissions:
+  contents: read
+
+jobs:
+  msix:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      CMAKE: cmake
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+      RUSTFLAGS: -D warnings
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target/store-build
+          key: windows-store
+
+      - name: Install frontend dependencies
+        run: corepack pnpm install --frozen-lockfile
+
+      - name: Build the Store package
+        shell: pwsh
+        env:
+          PACKAGE_NAME: ${{ inputs.package-name }}
+          PUBLISHER: ${{ inputs.publisher }}
+          PUBLISHER_DISPLAY_NAME: ${{ inputs.publisher-display-name }}
+          DISPLAY_NAME: ${{ inputs.display-name }}
+        run: |
+          if ($env:GITHUB_EVENT_NAME -eq 'pull_request') {
+            ./scripts/windows-store/build.ps1 -PackageName Undertone.Test -Publisher 'CN=Undertone Test' -PublisherDisplayName 'Undertone Test'
+          } else {
+            ./scripts/windows-store/build.ps1 -PackageName $env:PACKAGE_NAME -Publisher $env:PUBLISHER -PublisherDisplayName $env:PUBLISHER_DISPLAY_NAME -DisplayName $env:DISPLAY_NAME
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: undertone-store-msix
+          path: src-tauri/target/store/*.msix
+          if-no-files-found: error
+
+      - name: Install and launch the test package
+        if: github.event_name == 'pull_request'
+        shell: powershell
+        run: ./scripts/windows-store/smoke-test.ps1

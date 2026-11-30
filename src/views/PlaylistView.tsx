@@ -1,3 +1,4 @@
+import { isMicrosoftStore } from "../lib/edition";
 import { save } from "@tauri-apps/plugin-dialog";
 import { AlertTriangle, ArrowDown, ArrowUp, AudioLines, Download, Eye, EyeOff, FileOutput, GripVertical, ListChecks, ListMusic, MoreHorizontal, Pause, Pencil, Pin, PinOff, Play, Search, Shuffle, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -244,7 +245,7 @@ export function PlaylistView({ id }: { id: number }) {
         )}
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
-      {notOwned + toReview > 0 && (
+      {!isMicrosoftStore && notOwned + toReview > 0 && (
         <button
           onClick={() => useUi.getState().setView({ kind: "review", id })}
           className="accent-gradient text-on-accent inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[12.5px] font-semibold shadow-md transition-transform hover:scale-[1.03]"
@@ -261,7 +262,7 @@ export function PlaylistView({ id }: { id: number }) {
           <ListChecks size={14} /> {toReview} song{toReview === 1 ? "" : "s"} need{toReview === 1 ? "s" : ""} a decision · Review
         </button>
       )}
-      {fromYoutube.length > 0 && (
+      {!isMicrosoftStore && fromYoutube.length > 0 && (
         <button
           onClick={() => setScanning(true)}
           className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-medium ring-1 ring-line transition-colors hover:bg-hover"
@@ -362,7 +363,7 @@ export function PlaylistView({ id }: { id: number }) {
                 ...(entry.missing
                   ? [
                       entry.refKey
-                        ? { label: "Find on Soulseek…", icon: <Download size={14} />, onClick: () => useUi.getState().setView({ kind: "review", id }) }
+                        ? { label: isMicrosoftStore ? "Review match…" : "Find on Soulseek…", icon: isMicrosoftStore ? <ListChecks size={14} /> : <Download size={14} />, onClick: () => useUi.getState().setView({ kind: "review", id }) }
                         : { label: "File not found", disabled: true, icon: <AlertTriangle size={14} /> },
                     ]
                   : trackMenuItems([t], { playAll: () => playPlaylist(id, at, false) })),
@@ -425,7 +426,7 @@ export function PlaylistView({ id }: { id: number }) {
     />
   );
 
-  const scan = scanning && <SoulseekUpgrade playlistId={id} entries={fromYoutube} onClose={() => setScanning(false)} />;
+  const scan = !isMicrosoftStore && scanning && <SoulseekUpgrade playlistId={id} entries={fromYoutube} onClose={() => setScanning(false)} />;
 
   if (split) {
     // The cover with the playing song's lyrics below it on the left; details and songs on the right.

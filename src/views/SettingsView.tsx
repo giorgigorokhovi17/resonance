@@ -1,3 +1,4 @@
+import { isMicrosoftStore } from "../lib/edition";
 import { Check, RefreshCw, Speaker } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { api } from "../lib/api";
@@ -249,7 +250,7 @@ export function SettingsView() {
 
           <BackupSection />
 
-          <UpdatesSection />
+          {isMicrosoftStore ? <Section title="Updates"><p className="text-[12.5px] text-muted">Microsoft Store manages updates for this edition.</p></Section> : <UpdatesSection />}
 
           <Section title="Behavior" description="Theme, colours and layout are on the Visual tab.">
             <div className="space-y-4">

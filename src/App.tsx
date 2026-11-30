@@ -1,3 +1,4 @@
+import { isMicrosoftStore } from "./lib/edition";
 ﻿import { useCallback, useEffect, useRef } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -127,7 +128,7 @@ function MainView() {
     case "eq":
       return <EqView />;
     case "sources":
-      return <SourcesView />;
+      return isMicrosoftStore ? <HomeView /> : <SourcesView />;
     case "stats":
       return <StatsView />;
     case "settings":
@@ -162,8 +163,10 @@ export default function App() {
     initLoved().catch((e) => console.error(e));
     initPlaylists().catch((e) => console.error(e));
     initMedia().catch((e) => console.error(e));
-    initUpdater();
-    initSoulseek().catch((e) => console.error(e));
+    if (!isMicrosoftStore) {
+      initUpdater();
+      initSoulseek().catch((e) => console.error(e));
+    }
     initSleep().catch((e) => console.error(e));
     initGoal().catch((e) => console.error(e));
     // Files dropped from Explorer start playing.
@@ -207,7 +210,7 @@ export default function App() {
             <MainView />
           </div>
           <QueuePanel />
-          <DownloadsPanel />
+          {!isMicrosoftStore && <DownloadsPanel />}
         </main>
         <NowPlaying />
       </div>
@@ -216,7 +219,7 @@ export default function App() {
       <ContextMenuHost />
       <DialogHost />
       <CommandPalette />
-      <LinkImportHost />
+      {!isMicrosoftStore && <LinkImportHost />}
       <PlaylistEditorHost />
       <LyricsDialog />
     </div>

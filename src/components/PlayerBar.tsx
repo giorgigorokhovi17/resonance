@@ -1,3 +1,4 @@
+import { isMicrosoftStore } from "../lib/edition";
 import { AudioWaveform, Download, ListMusic, Maximize2, Mic2, Moon, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume1, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { api } from "../lib/api";
@@ -380,16 +381,18 @@ export function PlayerBar() {
         </IconButton>
         <EffectsButton />
         <SleepButton />
-        <div className="relative">
-          <IconButton label="Downloads" active={downloadsOpen} onClick={toggleDownloads}>
-            <Download size={17} />
-          </IconButton>
-          {downloadsBadge > 0 && (
-            <span className="pointer-events-none absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-black">
-              {downloadsBadge > 99 ? "99+" : downloadsBadge}
-            </span>
-          )}
-        </div>
+        {!isMicrosoftStore && (
+          <div className="relative">
+            <IconButton label="Downloads" active={downloadsOpen} onClick={toggleDownloads}>
+              <Download size={17} />
+            </IconButton>
+            {downloadsBadge > 0 && (
+              <span className="pointer-events-none absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-black">
+                {downloadsBadge > 99 ? "99+" : downloadsBadge}
+              </span>
+            )}
+          </div>
+        )}
         <IconButton label="Queue (Q)" active={queueOpen || view.kind === "queue"} onClick={toggleQueue}>
           <ListMusic size={18} />
         </IconButton>

@@ -529,7 +529,10 @@ pub async fn get_playlist(state: State<'_, AppState>, id: i64) -> CmdResult<Play
                         track.duration = r.duration_ms.map(|ms| ms as f64 / 1000.0).unwrap_or(0.0);
                     }
                 }
+                #[cfg(not(feature = "microsoft-store"))]
                 let from_youtube = !missing && crate::sources::youtube::is_download(&track.path);
+                #[cfg(feature = "microsoft-store")]
+                let from_youtube = false;
                 PlaylistEntry { track, missing, ref_key, from_youtube }
             })
             .collect();
