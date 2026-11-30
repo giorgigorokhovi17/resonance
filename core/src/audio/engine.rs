@@ -35,6 +35,7 @@ pub enum Command {
     Seek(f64),
     Next,
     Previous,
+    SkipBackward,
     /// The queue was edited; re-validate any track decoded ahead of time.
     QueueChanged,
     SetOutput { mode: OutputMode, device_id: Option<String> },
@@ -487,8 +488,8 @@ impl Player {
                     }
                 }
             }
-            Command::Previous => {
-                if self.position() > 3.0 {
+            Command::Previous | Command::SkipBackward => {
+                if matches!(cmd, Command::Previous) && self.position() > 3.0 {
                     self.seek(0.0);
                 } else {
                     let cur = self.playing_uid();

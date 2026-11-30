@@ -11,7 +11,7 @@ export const api = {
   pause: () => invoke<void>("pause"),
   stop: () => invoke<void>("stop"),
   next: () => invoke<void>("next_track"),
-  previous: () => invoke<void>("previous_track"),
+  previous: (skipRestart = false) => invoke<void>("previous_track", { skipRestart }),
   seek: (position: number) => invoke<void>("seek", { position }),
   setVolume: (volume: number) => invoke<void>("set_volume", { volume }),
   setMuted: (muted: boolean) => invoke<void>("set_muted", { muted }),
