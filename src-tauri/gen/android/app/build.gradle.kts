@@ -39,8 +39,8 @@ android {
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
         applicationId = "app.resonance.player"
-        // Android 14+: user-initiated download jobs need it (docs/android-design.md §5).
-        minSdk = 34
+        // Android 10 introduces MediaStore's pending-file workflow.
+        minSdk = 29
         targetSdk = 36
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
         versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")

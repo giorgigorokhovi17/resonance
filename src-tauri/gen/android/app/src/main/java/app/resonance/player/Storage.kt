@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Environment
 import android.provider.DocumentsContract
+import java.io.ByteArrayOutputStream
 import java.io.File
 
 /**
@@ -65,8 +66,15 @@ object Storage {
       }
       val doc = best?.second ?: anyImage ?: return null
       return resolver.openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree, doc))?.use { input ->
-        val bytes = input.readNBytes(ART_MAX_BYTES + 1)
-        bytes.takeIf { it.size <= ART_MAX_BYTES }
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        while (true) {
+          val count = input.read(buffer)
+          if (count < 0) break
+          if (output.size() + count > ART_MAX_BYTES) return null
+          output.write(buffer, 0, count)
+        }
+        output.toByteArray()
       }
     }
     return null

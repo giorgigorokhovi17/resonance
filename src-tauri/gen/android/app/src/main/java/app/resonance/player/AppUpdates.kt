@@ -101,6 +101,7 @@ internal object AppUpdates {
   }
 
   @Synchronized
+  @Suppress("DEPRECATION") // The int flags overload also works before Android 13.
   fun install(screen: MainActivity, version: String): String {
     val apk = offer?.takeIf { it.version == version } ?: error("Check for updates again first.")
     if (!screen.packageManager.canRequestPackageInstalls()) {
@@ -111,7 +112,8 @@ internal object AppUpdates {
     val file = download(screen, apk)
     val pm = screen.packageManager
     val current = installed(screen)
-    val archive = pm.getPackageArchiveInfo(file.absolutePath, signingFlags()) ?: error("Couldn't read the downloaded APK.")
+    val archive = pm.getPackageArchiveInfo(file.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
+      ?: error("Couldn't read the downloaded APK.")
     check(archive.packageName == current.packageName && archive.versionName == apk.version && archive.longVersionCode > current.longVersionCode) {
       "The APK doesn't match this Undertone update."
     }
@@ -127,9 +129,9 @@ internal object AppUpdates {
     }
   }
 
-  private fun signingFlags() = PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong())
-
-  private fun installed(context: Context): PackageInfo = context.packageManager.getPackageInfo(context.packageName, signingFlags())
+  @Suppress("DEPRECATION")
+  private fun installed(context: Context): PackageInfo =
+    context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
 
   private fun onScreen(screen: MainActivity, result: String, intent: () -> Intent): String {
     val task = FutureTask {

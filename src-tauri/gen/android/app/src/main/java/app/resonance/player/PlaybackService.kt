@@ -13,6 +13,7 @@ import android.os.Bundle
 import android.os.Looper
 import android.os.SystemClock
 import androidx.annotation.OptIn
+import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -148,7 +149,9 @@ class RustPlayer(private val context: Context) : SimpleBasePlayer(Looper.getMain
     val wantNoisy = state == NativeBridge.PLAYING
     if (wantNoisy != noisyRegistered) {
       if (wantNoisy) {
-        context.registerReceiver(noisy, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), Context.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(
+          context, noisy, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), ContextCompat.RECEIVER_NOT_EXPORTED
+        )
       } else {
         context.unregisterReceiver(noisy)
       }

@@ -79,7 +79,8 @@ class PcSyncJobService : JobService() {
     /** Deletes a song this app synced; true once it's gone. */
     fun remove(context: Context, path: String): Boolean = runCatching {
       val selection = "${MediaStore.MediaColumns.DATA} = ?"
-      context.contentResolver.delete(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, selection, arrayOf(path))
+      val media = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+      context.contentResolver.delete(media, selection, arrayOf(path))
       !File(path).exists()
     }.getOrDefault(false)
 
