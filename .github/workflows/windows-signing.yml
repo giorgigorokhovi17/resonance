@@ -1,0 +1,180 @@
+name: Windows installer signing
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-signing.yml'
+      - 'scripts/release.ps1'
+      - 'scripts/windows-signing/**'
+  workflow_dispatch:
+    inputs:
+      sign:
+        description: Request trusted SignPath signatures for a Windows release
+        type: boolean
+        default: false
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 100
+    env:
+      CMAKE: cmake
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+    steps:
+      - name: Check signing setup
+        if: inputs.sign
+        shell: pwsh
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          SIGNPATH_PROJECT_SLUG: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          SIGNPATH_SIGNING_POLICY_SLUG: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+        run: |
+          if ($env:GITHUB_REF -ne "refs/heads/$env:DEFAULT_BRANCH") { throw 'Run release signing from the default branch.' }
+          foreach ($name in @('SIGNPATH_API_TOKEN', 'SIGNPATH_ORGANIZATION_ID', 'SIGNPATH_PROJECT_SLUG', 'SIGNPATH_SIGNING_POLICY_SLUG')) {
+            if (![Environment]::GetEnvironmentVariable($name)) { throw "Configure $name before requesting a signature." }
+          }
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: windows-signing
+
+      - name: Build Undertone
+        id: build
+        shell: pwsh
+        run: |
+          $version = (Get-Content -LiteralPath src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          "version=$version" >> $env:GITHUB_OUTPUT
+          corepack pnpm install --frozen-lockfile
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          corepack pnpm tauri build --no-bundle --ci --config scripts/windows-signing/bundle.json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $app = Get-Item -LiteralPath 'src-tauri/target/release/Undertone.exe'
+          if ($app.VersionInfo.ProductName -ne 'Undertone' -or $app.VersionInfo.ProductVersion -ne $version) {
+            throw 'The app metadata does not match the signing configuration.'
+          }
+
+      - uses: actions/upload-artifact@v4
+        if: inputs.sign
+        id: app
+        with:
+          name: signpath-application-input
+          path: src-tauri/target/release/Undertone.exe
+          if-no-files-found: error
+          retention-days: 2
+
+      - name: Sign Undertone.exe
+        if: inputs.sign
+        uses: SignPath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: windows-application
+          github-artifact-id: ${{ steps.app.outputs.artifact-id }}
+          output-artifact-directory: ${{ runner.temp }}/signed-app
+          wait-for-completion-timeout-in-seconds: 1800
+          parameters: |
+            version: ${{ toJSON(steps.build.outputs.version) }}
+
+      - name: Verify the signed app before packaging
+        if: inputs.sign
+        shell: pwsh
+        run: |
+          $app = Join-Path $env:RUNNER_TEMP 'signed-app/Undertone.exe'
+          $signature = Get-AuthenticodeSignature -LiteralPath $app
+          if ($signature.Status -ne 'Valid') { throw "Windows did not trust the app signature: $($signature.Status)." }
+          Copy-Item -LiteralPath $app -Destination 'src-tauri/target/release/Undertone.exe'
+
+      - name: Package the installers
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.build.outputs.version }}
+        run: |
+          corepack pnpm tauri bundle --ci --no-sign --no-binary-patching --config scripts/windows-signing/bundle.json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $staging = New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'installer-input')
+          $bundle = 'src-tauri/target/release/bundle'
+          $version = $env:RELEASE_VERSION
+          $setup = Get-Item -LiteralPath "$bundle/nsis/Undertone_${version}_x64-setup.exe"
+          if ($setup.VersionInfo.ProductName -ne 'Undertone' -or $setup.VersionInfo.ProductVersion -ne $version) {
+            throw 'The setup metadata does not match the signing configuration.'
+          }
+          Copy-Item -LiteralPath $setup.FullName,"$bundle/msi/Undertone_${version}_x64_en-US.msi" -Destination $staging.FullName
+
+      - uses: actions/upload-artifact@v4
+        if: inputs.sign
+        id: installers
+        with:
+          name: signpath-installers-input
+          path: ${{ runner.temp }}/installer-input/
+          if-no-files-found: error
+          retention-days: 2
+
+      - name: Sign the Windows installers
+        if: inputs.sign
+        uses: SignPath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: windows-installers
+          github-artifact-id: ${{ steps.installers.outputs.artifact-id }}
+          output-artifact-directory: ${{ runner.temp }}/signed-installers
+          wait-for-completion-timeout-in-seconds: 1800
+          parameters: |
+            version: ${{ toJSON(steps.build.outputs.version) }}
+
+      - name: Verify and smoke-test the Windows installer
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.build.outputs.version }}
+          SIGNED_RELEASE: ${{ inputs.sign }}
+        run: |
+          $version = $env:RELEASE_VERSION
+          $directory = Join-Path $env:RUNNER_TEMP 'installer-input'
+          if ($env:SIGNED_RELEASE -eq 'true') {
+            $directory = Join-Path $env:RUNNER_TEMP 'signed-installers'
+            foreach ($name in @("Undertone_${version}_x64-setup.exe", "Undertone_${version}_x64_en-US.msi")) {
+              $signature = Get-AuthenticodeSignature -LiteralPath (Join-Path $directory $name)
+              if ($signature.Status -ne 'Valid') { throw "Windows did not trust the signature on ${name}: $($signature.Status)." }
+            }
+          }
+          $setup = Join-Path $directory "Undertone_${version}_x64-setup.exe"
+          $location = Join-Path $env:RUNNER_TEMP 'undertone-smoke'
+          $installer = Start-Process -FilePath $setup -ArgumentList @('/S', "/D=$location") -Wait -PassThru -WindowStyle Hidden
+          if ($installer.ExitCode) { throw "Installer exited with code $($installer.ExitCode)." }
+          $app = Get-Item -LiteralPath (Join-Path $location 'Undertone.exe')
+          $built = 'src-tauri/target/release/Undertone.exe'
+          if ((Get-FileHash -LiteralPath $app.FullName).Hash -ne (Get-FileHash -LiteralPath $built).Hash) {
+            throw 'The installed executable differs from the packaged executable.'
+          }
+          $process = Start-Process -FilePath $app.FullName -PassThru -WindowStyle Hidden
+          try {
+            Start-Sleep -Seconds 8
+            if ($process.HasExited) { throw "Undertone exited during startup with code $($process.ExitCode)." }
+          } finally {
+            if (!$process.HasExited) { Stop-Process -InputObject $process }
+          }
+
+      - uses: actions/upload-artifact@v4
+        if: inputs.sign
+        with:
+          name: undertone-windows-signed
+          path: ${{ runner.temp }}/signed-installers/
+          if-no-files-found: error
