@@ -26,16 +26,11 @@ Installed copies check that page for updates and offer to install them.
 Windows 10 or 11, 64-bit. WebView2 is preinstalled on Windows 11; the installer adds it on
 Windows 10 if it's missing.
 
-The installer isn't code-signed yet, so Windows SmartScreen may say "Windows protected your PC"
-and "Unknown publisher". Click **More info**, then **Run anyway**.
+The Windows 0.7.26 installer may show "Windows protected your PC" or "Unknown publisher".
+See the [Windows code signing policy](docs/windows-code-signing.md).
 
 Undertone is free. If you'd like to support it, you can donate on
 [Kisa](https://www.kisa.ge/donate/zhg15pbjbz); the **Donate** button in the app opens the same page.
-
-**"Windows protected your PC"**: the installer isn't code-signed (a signing certificate costs
-money every year), so SmartScreen warns about it the first few times. Click **More info → Run
-anyway**. Updates are still verified: the app only installs updates signed with the project's
-own update key.
 
 ## Features
 
@@ -143,9 +138,7 @@ The first `tauri build` downloads the WiX and NSIS bundler tools; later builds d
 
 Installed copies check `https://github.com/giorgigorokhovi17/resonance/releases/latest/download/latest.json` on startup (`plugins.updater.endpoints` in `src-tauri/tauri.conf.json`), then offer **Update and restart**.
 
-1. Bump `version` in `src-tauri/tauri.conf.json`, `package.json` and `src-tauri/Cargo.toml`.
-2. Run `scripts/release.ps1` as above. It builds, signs and writes `bundle/latest.json`.
-3. On GitHub, create a release tagged `v<version>` (e.g. `v0.5.0`) and upload the `-setup.exe` and `latest.json` it lists, for example with `gh release create v<version> <setup.exe> <latest.json> --title "Undertone <version>"`.
+Follow the [signed Windows release instructions](docs/windows-code-signing.md#publish-a-signed-windows-release) to prepare the installers and the update feed.
 
 The private signing key is `%USERPROFILE%\.tauri\resonance-updater.key` (no password). **Back it up and never share or commit it.** If it's lost, existing installs can't verify new versions and people must reinstall manually. Apart from Soulseek (only after you sign in), YouTube downloads (only once turned on), pasted links, lyrics searches and online song suggestions you click, the update check is the app's only network request; everything else runs offline.
 
