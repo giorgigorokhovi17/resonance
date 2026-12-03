@@ -19,7 +19,7 @@ import javax.net.ssl.HttpsURLConnection
 
 /** Checks the GitHub Android releases and hands a verified APK to the system installer. */
 internal object AppUpdates {
-  private const val REPO = "giorgigorokhovi17/resonance"
+  private const val REPO = "nightforge-apps/resonance"
   private const val PAGE_SIZE = 100
   private const val MAX_APK_SIZE = 128L * 1024 * 1024
   private val tagPattern = Regex("""v(\d+\.\d+\.\d+)-android""")

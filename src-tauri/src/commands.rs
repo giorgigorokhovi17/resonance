@@ -982,10 +982,15 @@ pub fn island_set_panel(open: bool) {
 
 /// Open an https:// link (e.g. the donate page) in the default browser.
 #[tauri::command]
-pub fn open_url(url: String) -> CmdResult<()> {
+pub async fn open_url(_app: AppHandle, url: String) -> CmdResult<()> {
     let ok = url.starts_with("https://") && !url.chars().any(|c| c.is_whitespace() || c == '"' || c.is_control());
     if !ok {
         return Err("Only https:// links can be opened.".into());
+    }
+    #[cfg(mobile)]
+    {
+        use tauri_plugin_opener::OpenerExt;
+        _app.opener().open_url(&url, None::<&str>).map_err(err)?;
     }
     #[cfg(windows)]
     {
