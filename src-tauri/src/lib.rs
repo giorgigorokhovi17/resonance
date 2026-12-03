@@ -186,6 +186,8 @@ pub fn run() {
     tauri::async_runtime::set(undertone_core::rt::handle());
 
     let builder = tauri::Builder::default();
+    #[cfg(mobile)]
+    let builder = builder.plugin(tauri_plugin_opener::init());
     #[cfg(desktop)]
     let builder = builder
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
