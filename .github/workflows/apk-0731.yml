@@ -37,7 +37,7 @@ jobs:
           export CXX_aarch64_linux_android="$BIN/aarch64-linux-android29-clang++"
           export AR_aarch64_linux_android="$BIN/llvm-ar"
           export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$BIN/aarch64-linux-android29-clang"
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
           chmod +x src-tauri/gen/android/gradlew
           corepack pnpm tauri android build --target aarch64 --apk
       - uses: actions/upload-artifact@v4
@@ -45,4 +45,5 @@ jobs:
           name: release-arm64
           path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
+
 
